@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-[#161c19]">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#f2f0e7" id="meta-theme-color">
+  <title>ANIMODEX — Carnet Naturaliste · V3</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Cartographie Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <!-- Polices -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; touch-action: manipulation; background-color: #161c19; color: #eceee9; }
+    .font-serif { font-family: 'Newsreader', Georgia, serif; }
+    
+    .tier-1 { background: rgba(82, 183, 136, 0.15); color: #74c69d; border: 1px solid rgba(82, 183, 136, 0.35); }
+    .tier-2 { background: rgba(100, 160, 230, 0.15); color: #90caf9; border: 1px solid rgba(100, 160, 230, 0.35); }
+    .tier-3 { background: rgba(230, 160, 60, 0.15); color: #ffb74d; border: 1px solid rgba(230, 160, 60, 0.35); }
+    .tier-4 { background: rgba(185, 120, 230, 0.15); color: #ce93d8; border: 1px solid rgba(185, 120, 230, 0.35); }
+    .tier-5 { background: rgba(225, 90, 100, 0.15); color: #ef9a9a; border: 1px solid rgba(225, 90, 100, 0.35); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    .photo-marker {
+      border-radius: 9999px;
+      border: 3px solid #74c69d;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      background: #232b26;
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .photo-marker:hover { transform: scale(1.18); z-index: 999 !important; }
+    .leaflet-popup-content-wrapper { background: #232b26; color: #eceee9; border-radius: 18px; border: 1px solid #333d36; }
+    .leaflet-popup-tip { background: #232b26; }
+
+    header.app-header {
+      padding-top: max(1.2rem, env(safe-area-inset-top));
+    }
+
+    /* ANIMODEX — modern editorial interface */
+    :root { color-scheme: dark; --surface:#171f1c; --panel:#202b26; --line:rgba(222,235,224,.10); --muted:#a3b2a8; --accent:#b8d5a5; }
+    html, body { background:#101714 !important; color:#edf2eb !important; }
+    body { font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif; letter-spacing:-.012em; }
+    header.app-header { background:rgba(16,23,20,.94) !important; border-color:var(--line) !important; box-shadow:0 12px 40px rgba(0,0,0,.18) !important; }
+    header.app-header nav { background:#1b2520 !important; border-color:var(--line) !important; border-radius:999px !important; }
+    header.app-header nav button { border-radius:999px !important; padding:.65rem .95rem !important; }
+    header.app-header nav button.bg-\[\#b46a48\] { background:#d3e4c6 !important; color:#17221b !important; box-shadow:none !important; }
+    main { max-width:1200px !important; }
+    main section > .bg-gradient-to-br, main section > .bg-\[\#232b26\], main section .rounded-\[\2rem\] { border-color:var(--line) !important; box-shadow:0 18px 55px rgba(0,0,0,.18) !important; }
+    .bg-\[\#232b26\], .bg-\[\#1c231f\], .bg-\[\#131816\] { background-color:#202b26 !important; }
+    .border-\[\#313c34\], .border-\[\#2d3731\], .border-\[\#3c4a41\] { border-color:var(--line) !important; }
+    .text-\[\#98a49c\] { color:#a3b2a8 !important; }
+    .text-\[\#d88c42\] { color:#c6ddaF !important; }
+    button.bg-\[\#b46a48\], #cta-open-scanner, #btn-empty-scan { background:#c9dfb9 !important; color:#18231b !important; box-shadow:0 8px 24px rgba(170,205,150,.12) !important; }
+    button.bg-\[\#b46a48\]:hover, #cta-open-scanner:hover, #btn-empty-scan:hover { background:#d8e9cc !important; }
+    .photo-card-trigger img { transition:transform .55s cubic-bezier(.2,.7,.2,1) !important; }
+    article, .photo-card-trigger, #catalog-empty { border-color:var(--line) !important; }
+    input, textarea, select { background:#121a16 !important; color:#edf2eb !important; border-color:var(--line) !important; border-radius:14px !important; }
+    button { transition:background .2s ease, transform .2s ease, border-color .2s ease !important; }
+    .tier-1,.tier-2,.tier-3,.tier-4,.tier-5 { border-radius:999px !important; }
+    @media(max-width:640px) { header.app-header { align-items:flex-start !important; flex-direction:column !important; gap:12px !important; padding-bottom:12px !important; } header.app-header nav { width:100%; justify-content:flex-start; } main { padding-top:18px !important; } }
+
+
+    /* Refonte visuelle complète — édition naturaliste contemporaine */
+    :root { color-scheme:light; --paper:#f2f0e7; --ink:#20372c; --forest:#183b2d; --moss:#71856b; --sage:#dce5d5; --line:#d9ded3; --muted:#69786c; }
+    html, body { background:var(--paper) !important; color:var(--ink) !important; }
+    body { font-family:'Plus Jakarta Sans',sans-serif; letter-spacing:-.02em; }
+    header.app-header { background:rgba(245,244,237,.96) !important; border-bottom:1px solid var(--line) !important; box-shadow:0 8px 30px rgba(32,55,44,.06) !important; color:var(--ink) !important; }
+    header.app-header h1 { color:var(--forest) !important; letter-spacing:.16em !important; }
+    header.app-header p { color:#71856b !important; }
+    header.app-header nav { background:#e6e9df !important; border:1px solid #d6ddd1 !important; border-radius:999px !important; box-shadow:none !important; }
+    header.app-header nav button { color:#53685a !important; border-radius:999px !important; font-size:11px !important; }
+    header.app-header nav button.bg-\[\#b46a48\] { background:var(--forest) !important; color:#fff !important; box-shadow:0 4px 12px rgba(24,59,45,.18) !important; }
+    main { max-width:1240px !important; padding-top:30px !important; }
+    main section > .bg-gradient-to-br:first-child { background-image:linear-gradient(90deg,rgba(18,43,32,.96) 0%,rgba(18,43,32,.84) 48%,rgba(18,43,32,.25) 100%),url('https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=1600&q=85') !important; background-size:cover !important; background-position:center 48% !important; border:1px solid rgba(255,255,255,.15) !important; box-shadow:0 22px 55px rgba(30,52,40,.16) !important; }
+    main section > .bg-gradient-to-br:first-child * { color:#f4f4eb !important; }
+    main section > .bg-gradient-to-br:first-child .bg-\[\#131816\] { background:rgba(13,31,23,.64) !important; }
+    .bg-\[\#232b26\],.bg-\[\#1c231f\],.bg-\[\#131816\],.bg-\[\#18201c\] { background-color:#fffefa !important; }
+    .border-\[\#313c34\],.border-\[\#2d3731\],.border-\[\#3c4a41\] { border-color:var(--line) !important; }
+    .text-white { color:var(--ink) !important; }
+    .text-\[\#98a49c\],.text-zinc-300,.text-zinc-200,.text-\[\#cfd6ce\] { color:var(--muted) !important; }
+    .text-\[\#d88c42\] { color:#6f805e !important; }
+    .bg-\[\#b46a48\],button.bg-\[\#b46a48\],#cta-open-scanner,#btn-empty-scan,#btn-save-animal,#btn-validate-specimen { background:var(--forest) !important; color:#fff !important; border:1px solid var(--forest) !important; box-shadow:0 8px 20px rgba(24,59,45,.14) !important; }
+    button.bg-\[\#b46a48\]:hover,#cta-open-scanner:hover,#btn-empty-scan:hover,#btn-save-animal:hover { background:#28533f !important; }
+    input,textarea,select { background:#fffefa !important; color:var(--ink) !important; border:1px solid #d6ddd1 !important; border-radius:13px !important; }
+    input::placeholder { color:#98a397 !important; }
+    article,.photo-card-trigger,#catalog-empty { background:#fffefa !important; border:1px solid var(--line) !important; box-shadow:0 12px 30px rgba(32,55,44,.055) !important; }
+    .photo-card-trigger { overflow:hidden; }
+    .photo-card-trigger img { transition:transform .7s cubic-bezier(.2,.7,.2,1) !important; }
+    .photo-card-trigger:hover img { transform:scale(1.045) !important; }
+    .tier-1,.tier-2,.tier-3,.tier-4,.tier-5 { border-radius:999px !important; }
+    #page-scanner > div,#page-social .bg-\[\#232b26\],#page-badges .bg-\[\#232b26\],#page-map .bg-\[\#232b26\] { border-radius:24px !important; box-shadow:0 12px 35px rgba(32,55,44,.06) !important; }
+    .quick-species { background:#edf1e9 !important; color:#405847 !important; border:1px solid #d9e1d5 !important; border-radius:999px !important; padding:.55rem .9rem !important; }
+    .quick-species:hover { background:#dfe8d9 !important; }
+    #scan-placeholder { color:var(--ink) !important; }
+    #scan-placeholder p:first-of-type { color:var(--ink) !important; }
+    .photo-placeholder-mark { width:76px;height:76px;border-radius:24px;margin:0 auto 10px;background:linear-gradient(145deg,#e4eadf,#f7f6ef);border:1px solid #d8e0d4;display:grid;place-items:center; }
+    .photo-placeholder-mark:before { content:'';width:35px;height:27px;border:2px solid #6f866f;border-radius:7px;display:block;position:absolute; }
+    .photo-placeholder-mark:after { content:'';width:10px;height:10px;border:2px solid #6f866f;border-radius:50%;position:absolute;margin-top:1px; }
+    .empty-book-mark { width:76px;height:76px;border-radius:24px;margin:auto;display:grid;place-items:center;background:#e4eadf;border:1px solid #d8e0d4;color:#315d42;font-family:Newsreader,serif;font-size:34px; }
+    .challenge-index { width:54px;height:54px;border-radius:18px;display:grid;place-items:center;background:#e8eee4;color:#315d42;font-family:Newsreader,serif;font-size:22px;border:1px solid #d8e0d4; }
+    .avatar-mark { width:42px;height:42px;display:grid;place-items:center;border-radius:15px;background:#dce7d7;color:#244a35;font-family:'Newsreader',serif;font-size:23px;font-weight:600; }
+    #my-avatar-badge { background:#dce7d7 !important;color:#244a35 !important;font-family:'Newsreader',serif;font-size:32px !important;font-weight:600; }
+    #gps-display { color:#53685a !important; }
+    #btn-refresh-gps { color:#315d42 !important; }
+    #leaflet-map-box { border:1px solid var(--line) !important; }
+    .leaflet-popup-content-wrapper { background:#fffefa !important;color:#20372c !important;border:1px solid var(--line) !important; }
+    .leaflet-popup-tip { background:#fffefa !important; }
+    button { transition:transform .18s ease,background .18s ease,box-shadow .18s ease !important; }
+    button:active { transform:scale(.985); }
+    @media(max-width:640px) { header.app-header { padding:calc(env(safe-area-inset-top) + 10px) 14px 12px !important; } header.app-header nav { width:100%; justify-content:flex-start; } header.app-header nav button { padding:.62rem .78rem !important; } main { padding:18px 14px 110px !important; } main section > .bg-gradient-to-br:first-child { background-position:58% center !important; } }
+
+
+    /* Thèmes adaptatifs et espace paramètres */
+    body[data-theme="light"] { background:#f2f0e7 !important; color:#20372c !important; }
+    body[data-theme="dark"] { background:#101714 !important; color:#edf2eb !important; }
+    body[data-theme="dark"] header.app-header { background:rgba(16,23,20,.96) !important; color:#edf2eb !important; border-color:#344239 !important; }
+    body[data-theme="dark"] header.app-header h1 { color:#edf2eb !important; }
+    body[data-theme="dark"] header.app-header p { color:#b8c9b8 !important; }
+    body[data-theme="dark"] header.app-header nav { background:#1b2520 !important; border-color:#344239 !important; }
+    body[data-theme="dark"] header.app-header nav button { color:#b5c3b8 !important; }
+    body[data-theme="dark"] header.app-header nav button.bg-\[\#b46a48\] { background:#c9dfb9 !important; color:#17221b !important; }
+    body[data-theme="dark"] .bg-\[\#232b26\], body[data-theme="dark"] .bg-\[\#1c231f\], body[data-theme="dark"] .bg-\[\#131816\], body[data-theme="dark"] .bg-\[\#18201c\] { background-color:#202b26 !important; }
+    body[data-theme="dark"] .text-white { color:#edf2eb !important; }
+    body[data-theme="dark"] .text-\[\#98a49c\], body[data-theme="dark"] .text-zinc-300, body[data-theme="dark"] .text-zinc-200, body[data-theme="dark"] .text-\[\#cfd6ce\] { color:#aab9ae !important; }
+    body[data-theme="dark"] input, body[data-theme="dark"] textarea, body[data-theme="dark"] select { background:#121a16 !important; color:#edf2eb !important; border-color:#3a493f !important; }
+    body[data-theme="dark"] article, body[data-theme="dark"] .photo-card-trigger, body[data-theme="dark"] #catalog-empty { background:#202b26 !important; border-color:#344239 !important; }
+    body[data-theme="dark"] .quick-species { background:#293a30 !important; color:#d5e5d0 !important; border-color:#405343 !important; }
+    body[data-theme="dark"] .settings-hero { background:linear-gradient(125deg,#203b2d,#17251e); border-color:#3a5142; color:#f0f4ed; }
+    body[data-theme="light"] .settings-hero { background:linear-gradient(125deg,#e1e9dc,#f9f8f1); border-color:#d6dfd1; color:#20372c; }
+    .settings-card { background:var(--settings-card-bg,#fffefa); border-color:var(--settings-border,#d9ded3); color:var(--settings-ink,#20372c); }
+    .settings-muted { color:var(--settings-muted,#69786c); }
+    .settings-secondary { background:var(--settings-soft,#edf1e9); border:1px solid var(--settings-border,#d9ded3); color:var(--settings-ink,#20372c); }
+    .settings-primary { background:#183b2d; color:#fff; }
+    .settings-stat { background:var(--settings-soft,#edf1e9); }
+    .settings-note { background:var(--settings-soft,#edf1e9); color:var(--settings-muted,#69786c); }
+    .settings-danger { background:var(--settings-card-bg,#fffefa); border-color:#d9aaa2; color:var(--settings-ink,#20372c); }
+    .settings-danger-button { display:block; width:100%; text-align:left; background:#fff1ef; border:1px solid #e8c5bf; color:#963f35; }
+    .theme-choice { border-color:var(--settings-border,#d9ded3); background:var(--settings-card-bg,#fffefa); color:var(--settings-ink,#20372c); }
+    .theme-choice[aria-pressed="true"] { outline:2px solid #718b65; outline-offset:2px; border-color:#718b65; }
+    .theme-preview-light { background:linear-gradient(135deg,#f5f2e8 0 55%,#cbd8c5 55%); border:1px solid #d9ded3; }
+    .theme-preview-dark { background:linear-gradient(135deg,#111a15 0 55%,#6f8b70 55%); border:1px solid #3c5142; }
+    body[data-theme="dark"] { --settings-card-bg:#202b26; --settings-border:#3a493f; --settings-ink:#edf2eb; --settings-muted:#aab9ae; --settings-soft:#293a30; }
+    body[data-theme="light"] { --settings-card-bg:#fffefa; --settings-border:#d9ded3; --settings-ink:#20372c; --settings-muted:#69786c; --settings-soft:#edf1e9; }
+    body[data-theme="dark"] .settings-primary { background:#c9dfb9; color:#17221b; }
+    body[data-theme="dark"] .settings-danger-button { background:#3a2522; border-color:#69413a; color:#ffb6a9; }
+    body[data-theme="dark"] .settings-hero .settings-muted { color:#bdcdbd; }
+    @media(max-width:640px) { header.app-header nav { gap:2px; } header.app-header nav button { font-size:10px !important; padding:.58rem .68rem !important; } }
+  </style>
+</head>
+
+<body class="h-full flex flex-col antialiased select-none overflow-hidden">
+
+  <!-- BARRE SUPÉRIEURE -->
+  <header class="app-header bg-[#1d2420]/95 backdrop-blur-xl border-b border-[#2d3731] px-4 sm:px-8 pb-3.5 shrink-0 flex items-center justify-between sticky top-0 z-30 shadow-md">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-[#28322c] border border-[#3c4a41] p-1.5 flex items-center justify-center shadow-inner shrink-0">
+        <svg viewBox="0 0 100 100" class="w-full h-full text-white fill-current">
+          <path d="M52 14 L82 86 L65 86 L58 68 L36 68 L42 54 L52 54 L44 34 Z" opacity="0.95"/>
+          <path d="M38 72 C36 60 41 46 47 38 C43 38 40 34 38 30 C36 33 34 33 32 30 C34 26 38 24 37 20 C34 22 33 24 30 24 C31 20 33 17 38 15 C33 16 30 20 28 25 C26 25 24 23 25 20 C22 23 23 27 26 29 C24 34 27 38 31 39 C28 44 28 50 31 55 C27 65 30 76 38 86 L48 86 C42 80 39 74 38 72 Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm font-black text-white tracking-wider leading-none">ANIMODEX</h1>
+        <p class="text-[9px] font-bold text-[#d88c42] uppercase tracking-widest mt-1">Carnet de Terrain</p>
+      </div>
+    </div>
+
+    <nav class="flex items-center bg-[#131816] p-1 rounded-2xl border border-[#2d3731] text-xs overflow-x-auto no-scrollbar shadow-inner">
+      <button type="button" id="nav-catalog" class="px-3.5 py-2 font-semibold rounded-xl bg-[#b46a48] text-white transition cursor-pointer shrink-0 shadow">
+        Catalogue (<span id="hdr-count">0</span>)
+      </button>
+      <button type="button" id="nav-scanner" class="px-3.5 py-2 font-semibold rounded-xl text-[#98a49c] hover:text-white transition cursor-pointer shrink-0">
+        Relevé
+      </button>
+      <button type="button" id="nav-social" class="px-3.5 py-2 font-semibold rounded-xl text-[#98a49c] hover:text-white transition cursor-pointer shrink-0">
+        Communauté (<span id="hdr-friends">0</span>)
+      </button>
+      <button type="button" id="nav-badges" class="px-3.5 py-2 font-semibold rounded-xl text-[#98a49c] hover:text-white transition cursor-pointer shrink-0">
+        Défis (<span id="hdr-badges">0/24</span>)
+      </button>
+      <button type="button" id="nav-map" class="px-3.5 py-2 font-semibold rounded-xl text-[#98a49c] hover:text-white transition cursor-pointer shrink-0">
+        Carte
+      </button>
+      <button type="button" id="nav-settings" class="px-3.5 py-2 font-semibold rounded-xl text-[#98a49c] hover:text-white transition cursor-pointer shrink-0">
+        Paramètres
+      </button>
+    </nav>
+  </header>
+
+  <!-- CONTENU -->
+  <main class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 max-w-6xl w-full mx-auto pb-32">
+
+    <!-- CATALOGUE -->
+    <section id="page-catalog" class="space-y-6">
+      <div class="bg-gradient-to-br from-[#232b26] to-[#1c231f] rounded-[2rem] p-6 sm:p-8 border border-[#313c34] shadow-2xl space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div class="flex items-center gap-4">
+            <div id="my-avatar-badge" class="w-16 h-16 rounded-2xl bg-[#28322c] border border-[#3f4d43] flex items-center justify-center text-3xl shadow-inner shrink-0">
+              <span class="avatar-mark" aria-hidden="true">A</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2.5">
+                <span class="text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-[#1b221f] text-[#d88c42] border border-[#3f4d43]" id="user-rank-badge">Naturaliste Novice</span>
+                <span class="text-[11px] text-[#98a49c] font-mono" id="my-friend-code-display">Code : #ANM-8492</span>
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-bold text-white font-serif mt-1" id="my-username-display">Mon Carnet de Terrain</h2>
+              <p class="text-xs text-[#98a49c]">Touche un cliché pour l'afficher en plein écran avec ses données.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="bg-[#131816]/90 px-4 py-2.5 rounded-2xl border border-[#2d3731] text-center shadow-inner">
+              <span class="block text-xl font-black text-white"><span id="stat-unlocked">0</span><span class="text-xs text-[#98a49c] font-normal">/80</span></span>
+              <span class="text-[9px] text-[#98a49c] uppercase tracking-wider font-semibold">Spécimens</span>
+            </div>
+            <div class="bg-[#131816]/90 px-4 py-2.5 rounded-2xl border border-[#2d3731] text-center shadow-inner">
+              <span class="block text-xl font-black text-[#d88c42]" id="stat-score">0</span>
+              <span class="text-[9px] text-[#98a49c] uppercase tracking-wider font-semibold">Points XP</span>
+            </div>
+            <button type="button" id="cta-open-scanner" class="bg-[#b46a48] hover:bg-[#9d5838] active:scale-95 text-white font-bold text-xs px-5 py-4 rounded-2xl shadow-lg transition cursor-pointer flex items-center gap-2">
+              <span>+ Noter un Spécimen</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#131816]/80 p-4 rounded-2xl border border-[#2d3731] space-y-2">
+          <div class="flex justify-between text-xs font-semibold">
+            <span class="text-[#cfd6ce]">Objectif Grand Atlas (80 espèces de faune)</span>
+            <span class="text-[#d88c42] font-mono" id="atlas-progress-label">0 / 80 (0%)</span>
+          </div>
+          <div class="w-full bg-[#1c231f] h-2.5 rounded-full overflow-hidden border border-[#2d3731]">
+            <div id="atlas-progress-bar" class="bg-gradient-to-r from-[#b46a48] to-[#d88c42] h-full w-0 transition-all duration-700"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto pt-1 text-xs no-scrollbar">
+          <button type="button" data-tier="all" class="filter-btn px-4 py-2 rounded-xl bg-[#28322c] text-white font-semibold shrink-0 cursor-pointer shadow-sm">Toutes les observations</button>
+          <button type="button" data-tier="1" class="filter-btn px-4 py-2 rounded-xl tier-1 font-semibold shrink-0 cursor-pointer">T1 • Commun</button>
+          <button type="button" data-tier="2" class="filter-btn px-4 py-2 rounded-xl tier-2 font-semibold shrink-0 cursor-pointer">T2 • Discret</button>
+          <button type="button" data-tier="3" class="filter-btn px-4 py-2 rounded-xl tier-3 font-semibold shrink-0 cursor-pointer">T3 • Furtif / Nuit</button>
+          <button type="button" data-tier="4" class="filter-btn px-4 py-2 rounded-xl tier-4 font-semibold shrink-0 cursor-pointer">T4 • Pélagique / Rare</button>
+          <button type="button" data-tier="5" class="filter-btn px-4 py-2 rounded-xl tier-5 font-semibold shrink-0 cursor-pointer">T5 • Exotique</button>
+        </div>
+      </div>
+
+      <div id="catalog-empty" class="bg-[#232b26]/60 border border-[#313c34] rounded-[2rem] p-12 text-center space-y-4 shadow-xl">
+        <div class="w-20 h-20 rounded-3xl bg-[#1c231f] border border-[#313c34] flex items-center justify-center text-4xl mx-auto shadow-inner">
+          <span class="empty-book-mark" aria-hidden="true">A</span>
+        </div>
+        <div class="space-y-1.5 max-w-md mx-auto">
+          <h3 class="text-lg font-bold text-white font-serif">Ton carnet de terrain est vierge (0/80)</h3>
+          <p class="text-xs text-[#98a49c] leading-relaxed">
+            Indexe ta première photo en saisissant le nom de l'animal. L'espèce est rattachée immédiatement à son taxon sans aléa de vision automatique.
+          </p>
+        </div>
+        <button type="button" id="btn-empty-scan" class="px-6 py-3.5 bg-[#b46a48] hover:bg-[#9d5838] active:scale-95 text-white rounded-2xl text-xs font-bold uppercase tracking-wider shadow-lg transition cursor-pointer">
+          Ajouter ma première observation
+        </button>
+      </div>
+
+      <div id="catalog-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- RELEVÉ DE TERRAIN -->
+    <section id="page-scanner" class="hidden space-y-6 max-w-xl mx-auto">
+      <div class="bg-[#232b26] p-6 sm:p-8 rounded-[2rem] border border-[#313c34] space-y-5 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-white font-serif">Relevé de Terrain</h2>
+            <p class="text-xs text-[#98a49c]">Indexation assistée par taxon</p>
+          </div>
+          <span class="text-[10px] px-3 py-1 rounded-full bg-[#131816] text-[#74c69d] border border-[#2d3731] font-mono shrink-0">
+            Index Mondial
+          </span>
+        </div>
+
+        <div class="relative rounded-2xl border-2 border-dashed border-[#3c4a41] bg-[#161c19] p-6 flex flex-col items-center justify-center min-h-[260px] text-center overflow-hidden group">
+          <img id="scan-img-preview" crossorigin="anonymous" src="" alt="Aperçu" class="hidden absolute inset-0 w-full h-full object-contain bg-black z-10 cursor-zoom-in">
+          
+          <button type="button" id="btn-zoom-scan-preview" class="hidden absolute top-3 right-3 z-20 bg-black/80 hover:bg-black text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/10 backdrop-blur-md cursor-pointer">
+            Agrandir
+          </button>
+
+          <div id="scan-placeholder" class="relative z-10 space-y-2.5 py-4">
+            <div class="photo-placeholder-mark" aria-hidden="true"></div>
+            <p class="text-sm font-bold text-white">1. Choisis ta photo</p>
+            <p class="text-xs text-[#98a49c]">Cliché de ton appareil photo ou de ta galerie</p>
+          </div>
+
+          <div class="relative z-20 flex flex-wrap justify-center gap-3 mt-4 bg-[#1d2420]/90 p-2 rounded-2xl backdrop-blur-xl border border-[#313c34]">
+            <label class="cursor-pointer bg-[#b46a48] hover:bg-[#9d5838] active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow transition">
+              Choisir une photo
+              <input type="file" id="input-gallery" accept="image/*" class="hidden">
+            </label>
+            <label class="cursor-pointer bg-[#28322c] hover:bg-[#344039] active:scale-95 text-zinc-200 px-4 py-2.5 rounded-xl text-xs font-bold border border-[#3c4a41] transition">
+              Appareil photo
+              <input type="file" id="input-camera" accept="image/*" capture="environment" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-[#18201c] p-4.5 rounded-2xl border border-[#2d3731] space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="user-search-input" class="text-xs font-bold text-[#d88c42]">
+              02 — Identifier l'espèce
+            </label>
+            <span class="text-[10px] text-[#98a49c]">Autocomplétion en direct</span>
+          </div>
+
+          <div class="relative">
+            <input 
+              type="text" 
+              id="user-search-input" 
+              placeholder="Ex : Renard roux, Milan royal, Écureuil, Toucan..." 
+              class="w-full bg-[#131816] text-white text-xs px-4 py-3 rounded-xl border border-[#2d3731] focus:border-[#b46a48] focus:outline-none select-text shadow-inner"
+              autocomplete="off"
+            >
+            <div id="search-suggestions-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#18201c] border border-[#3c4a41] rounded-xl shadow-2xl z-40 max-h-48 overflow-y-auto divide-y divide-[#28322c]"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-search="Renard roux" class="quick-species px-2.5 py-1 rounded-lg bg-[#232b26] hover:bg-[#28322c] text-[#cfd6ce] border border-[#313c34] text-[11px] cursor-pointer transition">Renard roux</button>
+            <button type="button" data-search="Milan royal" class="quick-species px-2.5 py-1 rounded-lg bg-[#232b26] hover:bg-[#28322c] text-[#cfd6ce] border border-[#313c34] text-[11px] cursor-pointer transition">Milan royal</button>
+            <button type="button" data-search="Écureuil roux" class="quick-species px-2.5 py-1 rounded-lg bg-[#232b26] hover:bg-[#28322c] text-[#cfd6ce] border border-[#313c34] text-[11px] cursor-pointer transition">Écureuil roux</button>
+            <button type="button" data-search="Toucan toco" class="quick-species px-2.5 py-1 rounded-lg bg-[#232b26] hover:bg-[#28322c] text-[#cfd6ce] border border-[#313c34] text-[11px] cursor-pointer transition">Toucan toco</button>
+            <button type="button" data-search="Requin à pointes noires" class="quick-species px-2.5 py-1 rounded-lg bg-[#232b26] hover:bg-[#28322c] text-[#cfd6ce] border border-[#313c34] text-[11px] cursor-pointer transition">Requin à pointes noires</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="flex items-center justify-between text-[11px] text-[#98a49c] bg-[#18201c] px-3.5 py-3 rounded-xl border border-[#2d3731]">
+            <span id="gps-display" class="truncate">Localisation non vérifiée</span>
+            <button type="button" id="btn-refresh-gps" class="text-[#d88c42] font-bold underline ml-2 shrink-0 cursor-pointer">Actualiser</button>
+          </div>
+          <label class="flex items-center gap-2.5 text-[11px] text-[#cfd6ce] bg-[#18201c] px-3.5 py-3 rounded-xl border border-[#2d3731] cursor-pointer">
+            <input type="checkbox" id="chk-authentic" checked class="accent-[#b46a48] w-4 h-4 rounded">
+            <span>Cliché original d'auteur</span>
+          </label>
+        </div>
+
+        <button type="button" id="btn-validate-specimen" disabled class="w-full py-4 rounded-2xl font-bold text-xs uppercase tracking-wider bg-[#18201c] text-[#98a49c] cursor-not-allowed transition shadow-lg">
+          Sélectionne une photo et un animal
+        </button>
+      </div>
+
+      <div id="scan-result-panel" class="hidden bg-[#232b26] p-6 sm:p-8 rounded-[2rem] border border-[#b46a48]/40 space-y-5 shadow-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span id="res-tier-pill" class="px-3 py-1 rounded-full text-[10px] font-bold border"></span>
+              <span class="text-[10px] px-3 py-1 rounded-full bg-[#18201c] text-[#74c69d] font-mono border border-[#2d3731]">100% Taxon Certifié</span>
+            </div>
+            <h3 id="res-common-name" class="text-2xl sm:text-3xl font-bold text-white font-serif"></h3>
+            <p id="res-latin-name" class="text-xs italic text-[#98a49c] font-mono mt-0.5"></p>
+          </div>
+
+          <button type="button" id="btn-save-animal" class="bg-[#b46a48] hover:bg-[#9d5838] active:scale-95 text-white text-xs font-bold px-6 py-3.5 rounded-2xl transition shadow-lg cursor-pointer shrink-0">
+            Enregistrer dans le carnet
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-[#18201c] p-4 rounded-2xl border border-[#2d3731]">
+          <div>
+            <span class="text-[10px] text-[#98a49c] block">Taxon</span>
+            <span id="res-taxon-group" class="font-semibold text-zinc-200"></span>
+          </div>
+          <div>
+            <span class="text-[10px] text-[#98a49c] block">Statut UICN</span>
+            <span id="res-iucn-status" class="font-semibold text-[#74c69d]"></span>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <span class="text-[10px] text-[#98a49c] block">Biotope</span>
+            <span id="res-habitat" class="font-semibold text-[#cfd6ce]"></span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-[10px] text-[#98a49c] block uppercase font-bold tracking-wider">Note d'Observation</span>
+          <p id="res-description" class="text-xs text-[#cfd6ce] leading-relaxed"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOCIAL & AMIS -->
+    <section id="page-social" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="bg-[#232b26] p-6 rounded-[2rem] border border-[#313c34] space-y-5 shadow-xl">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-[#d88c42]">Mon Profil Naturaliste</span>
+            <button type="button" id="btn-copy-code" class="text-[11px] bg-[#18201c] hover:bg-[#28322c] text-zinc-300 px-3 py-1.5 rounded-xl border border-[#313c34] cursor-pointer transition">
+              Copier le code
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <select id="profile-avatar-select" class="bg-[#18201c] text-sm p-3 rounded-2xl border border-[#313c34] cursor-pointer">
+              <option value="🦅">Rapace</option>
+              <option value="🦊">Renard</option>
+              <option value="🐺">Loup</option>
+              <option value="🦉">Hibou</option>
+              <option value="🦈">Requin</option>
+              <option value="🦜">Perroquet</option>
+              <option value="🐆">Félin</option>
+            </select>
+            <div class="flex-1">
+              <label class="text-[10px] text-[#98a49c] block">Mon pseudo</label>
+              <input type="text" id="profile-name-input" value="Thomas L." class="w-full bg-[#18201c] text-white font-bold text-sm px-3.5 py-2 rounded-xl border border-[#313c34] focus:border-[#b46a48] focus:outline-none select-text">
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] text-[#98a49c] block mb-1.5">Boîtier / Objectif utilisé</label>
+            <input type="text" id="profile-gear-input" value="iPad Air / Téléobjectif" class="w-full bg-[#18201c] text-[#cfd6ce] text-xs px-3.5 py-2.5 rounded-xl border border-[#313c34] focus:border-[#b46a48] focus:outline-none select-text">
+          </div>
+
+          <button type="button" id="btn-save-profile" class="w-full py-3 bg-[#b46a48] hover:bg-[#9d5838] text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-lg">
+            Mettre à jour le carnet
+          </button>
+        </div>
+
+        <div class="lg:col-span-2 bg-[#232b26] p-6 rounded-[2rem] border border-[#313c34] space-y-5 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold text-white font-serif">Mes Amis Naturalistes</h3>
+              <p class="text-xs text-[#98a49c]">Visite leurs carnets et apporte une précision sur leurs clichés.</p>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="add-friend-input" placeholder="Pseudo ou code (#ANM-...)" class="bg-[#18201c] text-white text-xs px-3.5 py-2.5 rounded-xl border border-[#313c34] focus:border-[#b46a48] focus:outline-none select-text">
+              <button type="button" id="btn-add-friend" class="bg-[#b46a48] hover:bg-[#9d5838] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer shrink-0 shadow-md">
+                + Ajouter
+              </button>
+            </div>
+          </div>
+
+          <div id="friends-list-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
+        </div>
+      </div>
+
+      <div id="friend-catalog-viewer" class="hidden bg-[#232b26]/95 rounded-[2rem] p-6 sm:p-8 border border-[#b46a48]/40 space-y-6 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#313c34] pb-5">
+          <div class="flex items-center gap-4">
+            <div id="friend-view-avatar" class="w-16 h-16 rounded-2xl bg-[#18201c] border border-[#313c34] flex items-center justify-center text-3xl shadow-inner"></div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-[#d88c42]" id="friend-view-rank"></span>
+              <h3 class="text-2xl font-bold text-white font-serif mt-0.5" id="friend-view-name"></h3>
+              <p class="text-xs text-[#98a49c]" id="friend-view-bio"></p>
+            </div>
+          </div>
+          <button type="button" id="btn-close-friend-view" class="bg-[#18201c] hover:bg-[#28322c] text-zinc-200 text-xs font-bold px-4 py-2.5 rounded-xl border border-[#313c34] cursor-pointer transition">
+            ✕ Fermer le carnet
+          </button>
+        </div>
+
+        <div id="friend-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+
+      <div class="space-y-4">
+        <h3 class="text-xl font-bold text-white font-serif">Observations Récentes du Réseau</h3>
+        <div id="social-feed-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- DÉFIS & DISTINCTIONS -->
+    <section id="page-badges" class="hidden space-y-6">
+      <div class="bg-[#232b26] p-6 sm:p-8 rounded-[2rem] border border-[#313c34] shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-white font-serif">Tableau des 24 Défis Naturalistes</h2>
+            <p class="text-xs text-[#98a49c]">Du premier relevé jusqu'au titre des 80 et 100 animaux répertoriés.</p>
+          </div>
+          <span id="badge-summary-pill" class="text-xs font-bold px-4 py-2 rounded-xl bg-[#18201c] border border-[#313c34] text-[#d88c42] shadow-inner">
+            0 / 24 Débloqués
+          </span>
+        </div>
+        <div class="w-full bg-[#18201c] h-3 rounded-full overflow-hidden mt-5 border border-[#313c34]">
+          <div id="badge-bar" class="bg-gradient-to-r from-[#b46a48] to-[#d88c42] h-full w-0 transition-all duration-700"></div>
+        </div>
+      </div>
+
+      <div id="badges-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- CARTE GPS -->
+    <section id="page-map" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-[#232b26] px-6 py-5 rounded-[2rem] border border-[#313c34] shadow-xl">
+        <div>
+          <h2 class="text-xl font-bold text-white font-serif">Atlas Cartographique</h2>
+          <p class="text-xs text-[#98a49c]">Localisation géographique des observations de terrain</p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="btn-toggle-friend-pins" class="text-xs font-bold px-4 py-2.5 rounded-xl bg-[#18201c] text-[#74c69d] border border-[#313c34] cursor-pointer transition shadow-inner">
+            Amis sur la carte : OUI
+          </button>
+          <button type="button" id="btn-toggle-map-style" class="text-xs font-bold px-4 py-2.5 rounded-xl bg-[#28322c] text-white border border-[#3c4a41] cursor-pointer transition shadow-sm">
+            Vue Satellite / Plan
+          </button>
+        </div>
+      </div>
+
+      <div id="leaflet-map-box" class="w-full h-[540px] rounded-[2rem] border border-[#313c34] overflow-hidden shadow-2xl relative z-10"></div>
+    </section>
+
+    <!-- PARAMÈTRES -->
+    <section id="page-settings" class="hidden space-y-6">
+      <div class="settings-hero rounded-[2rem] p-6 sm:p-8 border space-y-2">
+        <p class="text-[10px] uppercase tracking-[.22em] font-bold settings-muted">ANIMODEX · ESPACE PERSONNEL</p>
+        <h2 class="text-3xl sm:text-4xl font-serif font-semibold">Paramètres</h2>
+        <p class="text-sm settings-muted max-w-2xl">Personnalise ton carnet, protège tes observations et garde une copie de tes données.</p>
+      </div>
+
+      <div class="settings-card rounded-3xl border p-5 sm:p-6 space-y-4">
+        <div><h3 class="font-bold text-lg">Compte et synchronisation</h3><p class="text-sm settings-muted mt-1">Connecte-toi pour retrouver ton carnet sur tes appareils.</p></div>
+        <p id="auth-account-status" class="text-sm settings-muted" aria-live="polite">Non connecté</p>
+        <div id="auth-form" class="space-y-3">
+          <input id="auth-email" type="email" autocomplete="email" placeholder="Adresse e-mail" class="w-full rounded-xl px-4 py-3 text-sm border">
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Mot de passe (6 caractères minimum)" class="w-full rounded-xl px-4 py-3 text-sm border">
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="btn-auth-signin" class="settings-primary rounded-xl px-3 py-3 text-sm font-semibold">Se connecter</button>
+            <button type="button" id="btn-auth-signup" class="settings-secondary rounded-xl px-3 py-3 text-sm font-semibold">Créer un compte</button>
+          </div>
+          <button type="button" id="btn-auth-google" class="settings-secondary w-full rounded-xl px-4 py-3 text-sm font-semibold">Continuer avec Google</button>
+        </div>
+        <div id="auth-connected-actions" class="hidden space-y-3">
+          <button type="button" id="btn-cloud-sync" class="settings-primary w-full rounded-xl px-4 py-3 text-sm font-semibold">Synchroniser mon carnet</button>
+          <button type="button" id="btn-auth-signout" class="settings-secondary w-full rounded-xl px-4 py-3 text-sm font-semibold">Se déconnecter</button>
+        </div>
+        <p class="text-xs settings-muted">Tes données restent enregistrées sur cet appareil et sont synchronisées dans ton espace Supabase lorsque tu es connecté.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="settings-card rounded-3xl border p-5 sm:p-6 space-y-4">
+          <div><h3 class="font-bold text-lg">Apparence</h3><p class="text-sm settings-muted mt-1">Choisis le thème de ton carnet.</p></div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" class="theme-choice rounded-2xl border p-4 text-left" data-theme-choice="light" aria-pressed="false">
+              <span class="theme-preview theme-preview-light block rounded-xl h-16 mb-3"></span><span class="font-semibold text-sm">Clair</span><span class="block text-xs settings-muted mt-1">Ivoire & sauge</span>
+            </button>
+            <button type="button" class="theme-choice rounded-2xl border p-4 text-left" data-theme-choice="dark" aria-pressed="false">
+              <span class="theme-preview theme-preview-dark block rounded-xl h-16 mb-3"></span><span class="font-semibold text-sm">Sombre</span><span class="block text-xs settings-muted mt-1">Forêt profonde</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-card rounded-3xl border p-5 sm:p-6 space-y-4">
+          <div><h3 class="font-bold text-lg">Ton profil</h3><p class="text-sm settings-muted mt-1">Les informations affichées dans ton carnet.</p></div>
+          <div class="flex items-center justify-between gap-3"><span class="text-sm settings-muted">Pseudo</span><strong id="settings-profile-name" class="text-sm text-right">—</strong></div>
+          <div class="flex items-center justify-between gap-3"><span class="text-sm settings-muted">Code naturaliste</span><strong id="settings-profile-code" class="text-sm font-mono">—</strong></div>
+          <button type="button" id="settings-edit-profile" class="settings-secondary w-full rounded-xl px-4 py-3 text-sm font-semibold">Modifier mon profil</button>
+        </div>
+
+        <div class="settings-card rounded-3xl border p-5 sm:p-6 space-y-4">
+          <div><h3 class="font-bold text-lg">Sauvegarde & données</h3><p class="text-sm settings-muted mt-1">Tes observations sont actuellement enregistrées sur cet appareil.</p></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="settings-stat rounded-2xl p-3"><span class="block text-2xl font-bold" id="settings-observation-count">0</span><span class="text-xs settings-muted">Observations</span></div>
+            <div class="settings-stat rounded-2xl p-3"><span class="block text-2xl font-bold" id="settings-friend-count">0</span><span class="text-xs settings-muted">Contacts</span></div>
+          </div>
+          <button type="button" id="btn-export-data" class="settings-primary w-full rounded-xl px-4 py-3 text-sm font-semibold">Exporter mes données (JSON)</button>
+          <label class="settings-secondary block w-full rounded-xl px-4 py-3 text-sm font-semibold text-center cursor-pointer">Importer une sauvegarde JSON<input id="input-import-data" type="file" accept="application/json,.json" class="hidden"></label>
+          <p class="text-xs settings-muted leading-relaxed">Conseil : exporte régulièrement ton carnet pour conserver une copie indépendante de l’application.</p>
+        </div>
+
+        <div class="settings-card rounded-3xl border p-5 sm:p-6 space-y-4">
+          <div><h3 class="font-bold text-lg">Confidentialité</h3><p class="text-sm settings-muted mt-1">Comprendre où sont conservées tes informations.</p></div>
+          <ul class="text-sm settings-muted space-y-2 list-disc pl-5">
+            <li>Les observations, photos et le profil sont stockés localement dans le navigateur.</li>
+            <li>Aucun compte en ligne ni synchronisation cloud n’est actuellement connecté.</li>
+            <li>Les photos peuvent contenir des coordonnées GPS dans leurs métadonnées.</li>
+          </ul>
+          <div class="settings-note rounded-xl p-3 text-xs leading-relaxed">ANIMODEX est ici une application locale : supprimer le profil efface les données ANIMODEX enregistrées sur cet appareil, mais ne supprime pas un compte distant puisqu’il n’existe pas encore.</div>
+        </div>
+      </div>
+
+      <div class="settings-danger rounded-3xl border p-5 sm:p-6 space-y-3">
+        <div><h3 class="font-bold text-lg">Zone sensible</h3><p class="text-sm settings-muted mt-1">Ces actions peuvent entraîner une perte définitive de données si tu n’as pas de sauvegarde.</p></div>
+        <button type="button" id="btn-delete-observations" class="settings-danger-button rounded-xl px-4 py-3 text-sm font-semibold">Supprimer toutes mes observations</button>
+        <button type="button" id="btn-delete-account" class="settings-danger-button rounded-xl px-4 py-3 text-sm font-semibold">Supprimer mon profil et toutes mes données locales</button>
+      </div>
+      <p class="text-center text-xs settings-muted pb-4">ANIMODEX · Version 3.0 · Carnet naturaliste personnel</p>
+    </section>
+
+  </main>
+
+  <!-- LIGHTBOX -->
+  <div id="photo-lightbox" class="hidden pointer-events-none fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-8 transition-opacity">
+    <div class="flex items-center justify-between max-w-6xl w-full mx-auto bg-[#232b26]/90 px-5 py-3.5 rounded-2xl border border-[#313c34] shadow-2xl">
+      <div class="flex items-center gap-3.5">
+        <span id="lb-tier-badge" class="px-3 py-1 rounded-full text-[10px] font-bold border"></span>
+        <div>
+          <h3 id="lb-title" class="text-base sm:text-lg font-bold text-white font-serif leading-none"></h3>
+          <p id="lb-latin" class="text-xs italic text-[#98a49c] font-mono mt-1"></p>
+        </div>
+      </div>
+      <button type="button" id="btn-close-lightbox" class="bg-[#18201c] hover:bg-[#28322c] text-white font-bold text-xs px-4 py-2.5 rounded-xl border border-[#313c34] cursor-pointer">
+        ✕ Fermer
+      </button>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center overflow-hidden my-4">
+      <img id="lb-image" src="" alt="Plein écran" class="max-h-[70vh] max-w-full object-contain rounded-2xl shadow-2xl border border-white/[0.06]">
+    </div>
+
+    <div class="max-w-6xl w-full mx-auto bg-[#232b26]/95 p-5 rounded-2xl border border-[#313c34] grid grid-cols-1 md:grid-cols-3 gap-4 text-xs shadow-2xl">
+      <div>
+        <span class="text-[10px] text-[#98a49c] uppercase font-bold block">Auteur & Lieu</span>
+        <p id="lb-author" class="font-bold text-[#d88c42] mt-1"></p>
+        <p id="lb-coords" class="text-[11px] text-[#98a49c] font-mono mt-0.5"></p>
+      </div>
+      <div>
+        <span class="text-[10px] text-[#98a49c] uppercase font-bold block">Matériel & Statut</span>
+        <p id="lb-exif" class="text-zinc-200 font-mono text-[11px] mt-1"></p>
+        <p id="lb-iucn" class="text-[#74c69d] text-[11px] font-semibold mt-0.5"></p>
+      </div>
+      <div>
+        <span class="text-[10px] text-[#98a49c] uppercase font-bold block">Notes de Terrain</span>
+        <p id="lb-desc" class="text-[#cfd6ce] text-[11px] leading-relaxed line-clamp-3 mt-1"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SPECIES_DB = [
+      {
+        key: "renard",
+        name: "Renard roux",
+        latin: "Vulpes vulpes",
+        tier: 2,
+        tierLabel: "Tier 2 • Sauvage Discret",
+        tierClass: "tier-2",
+        taxon: "Mammalia / Canidae",
+        classGroup: "mammifere",
+        iucn: "Préoccupation mineure (LC)",
+        habitat: "Lisières et bocages de France",
+        desc: "Canidé crépusculaire indigène régulant activement les micromammifères par mulotage.",
+        criteria: "Pelage fauve roux, bas des pattes noir, pinceau caudal blanc."
+      },
+      {
+        key: "milan",
+        name: "Milan royal",
+        latin: "Milvus milvus",
+        tier: 3,
+        tierLabel: "Tier 3 • Furtif & Protégé",
+        tierClass: "tier-3",
+        taxon: "Aves / Accipitridae",
+        classGroup: "oiseau",
+        iucn: "Quasi menacé (NT)",
+        habitat: "Massif central, Jura et Pyrénées",
+        desc: "Rapace planeur élégant utilisant sa queue échancrée comme gouvernail thermique.",
+        criteria: "Queue rousse fourchue en 'V', fenêtres carpiennes blanches sous les ailes."
+      },
+      {
+        key: "ecureuil",
+        name: "Écureuil roux",
+        latin: "Sciurus vulgaris",
+        tier: 2,
+        tierLabel: "Tier 2 • Sauvage Discret",
+        tierClass: "tier-2",
+        taxon: "Mammalia / Sciuridae",
+        classGroup: "mammifere",
+        iucn: "Protégé en France (LC)",
+        habitat: "Boisements et parcs arborés",
+        desc: "Rongeur arboricole assurant la dissémination forestière des graines et résineux.",
+        criteria: "Queue en panache, ventre blanc pur, pinceaux d'oreilles en période hivernale."
+      },
+      {
+        key: "blaireau",
+        name: "Blaireau d'Europe",
+        latin: "Meles meles",
+        tier: 3,
+        tierLabel: "Tier 3 • Nocturne & Furtif",
+        tierClass: "tier-3",
+        taxon: "Mammalia / Mustelidae",
+        classGroup: "mammifere",
+        iucn: "Préoccupation mineure (LC)",
+        habitat: "Talus forestiers et collines boisées",
+        desc: "Fouisseur nocturne massif construisant des terriers familiaux complexes.",
+        criteria: "Masque blanc barré de deux bandes noires englobant les yeux."
+      },
+      {
+        key: "toucan",
+        name: "Toucan toco",
+        latin: "Ramphastos toco",
+        tier: 5,
+        tierLabel: "Tier 5 • Exotique / Lointain",
+        tierClass: "tier-5",
+        taxon: "Aves / Ramphastidae",
+        classGroup: "oiseau",
+        iucn: "Préoccupation mineure (LC)",
+        habitat: "Forêts tropicales d'Amérique du Sud",
+        desc: "Le plus grand des Ramphastidés, doté d'un bec jaune-orangé servant de régulateur thermique.",
+        criteria: "Bec géant orangé à pointe noire, gorge blanche."
+      },
+      {
+        key: "requin",
+        name: "Requin à pointes noires",
+        latin: "Carcharhinus melanopterus",
+        tier: 4,
+        tierLabel: "Tier 4 • Pélagique / Rare",
+        tierClass: "tier-4",
+        taxon: "Chondrichthyes / Carcharhinidae",
+        classGroup: "marin",
+        iucn: "Vulnérable (VU)",
+        habitat: "Récifs coralliens et eaux côtières chaudes",
+        desc: "Prédateur cartilagineux côtier utilisant ses ampoules de Lorenzini pour chasser.",
+        criteria: "Extrémités noires tranchées sur la nageoire dorsale."
+      },
+      {
+        key: "lemur",
+        name: "Maki catta (Lémurien)",
+        latin: "Lemur catta",
+        tier: 5,
+        tierLabel: "Tier 5 • Exotique / Lointain",
+        tierClass: "tier-5",
+        taxon: "Mammalia / Lemuridae",
+        classGroup: "primate",
+        iucn: "En danger (EN)",
+        habitat: "Forêts sèches et broussailles de Madagascar",
+        desc: "Primate strepsirrhinien diurne vivant en clans sociaux matriarcaux.",
+        criteria: "Longue queue ornée de 14 anneaux noirs et blancs alternés."
+      },
+      {
+        key: "mesange",
+        name: "Mésange charbonnière",
+        latin: "Parus major",
+        tier: 1,
+        tierLabel: "Tier 1 • Commun en France",
+        tierClass: "tier-1",
+        taxon: "Aves / Paridae",
+        classGroup: "oiseau",
+        iucn: "Préoccupation mineure (LC)",
+        habitat: "Bocages, vergers et forêts de France",
+        desc: "Passereau familier très actif régulant les populations de chenilles.",
+        criteria: "Calotte noire luisante, joues blanches, ventre jaune à bande noire médiane."
+      }
+    ];
+
+    const INITIAL_FRIENDS = [
+      {
+        id: "friend_mael",
+        name: "Maël R.",
+        code: "#ANM-4109",
+        avatar: "🦊",
+        rank: "Pisteur du Limousin",
+        gear: "Canon EOS R7 • 100-400mm",
+        bio: "Affûts forestiers matinaux en Haute-Vienne.",
+        catalog: [
+          {
+            id: 901,
+            name: "Renard roux",
+            latin: "Vulpes vulpes",
+            tier: 2,
+            tierLabel: "Tier 2 • Sauvage Discret",
+            tierClass: "tier-2",
+            taxon: "Mammalia / Canidae",
+            iucn: "Préoccupation mineure (LC)",
+            author: "Maël R.",
+            exif: "400mm • f/5.6 • 1/1000s • ISO 800",
+            img: "https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=1000&auto=format&fit=crop&q=85",
+            lat: 45.84, lng: 1.27,
+            date: "Hier",
+            likes: 15,
+            desc: "Mulotage au lever du soleil dans une clairière.",
+            corrections: []
+          }
+        ]
+      },
+      {
+        id: "friend_chloe",
+        name: "Chloé V.",
+        code: "#ANM-7731",
+        avatar: "🦜",
+        rank: "Exploratrice Pyrénéenne",
+        gear: "Sony A7 IV • 200-600mm",
+        bio: "Recherche de grands rapaces et faune d'altitude.",
+        catalog: [
+          {
+            id: 902,
+            name: "Gypaète barbu",
+            latin: "Gypaetus barbatus",
+            tier: 4,
+            tierLabel: "Tier 4 • Exceptionnel en France",
+            tierClass: "tier-4",
+            taxon: "Aves / Accipitridae",
+            iucn: "En danger (EN)",
+            author: "Chloé V.",
+            exif: "600mm • f/6.3 • 1/2000s",
+            img: "https://images.unsplash.com/photo-1611689342806-0863700ce1e4?w=1000&auto=format&fit=crop&q=85",
+            lat: 42.86, lng: 0.05,
+            date: "Il y a 2 jours",
+            likes: 38,
+            desc: "Vol au-dessus des crêtes pyrénéennes.",
+            corrections: []
+          }
+        ]
+      },
+      {
+        id: "friend_lucas",
+        name: "Lucas M.",
+        code: "#ANM-2094",
+        avatar: "🐆",
+        rank: "Pisteur des Crêtes",
+        gear: "Nikon Z8 • 500mm f/4",
+        bio: "Suivi des carnivores jurassiens.",
+        catalog: [
+          {
+            id: 903,
+            name: "Lynx boréal",
+            latin: "Lynx lynx",
+            tier: 4,
+            tierLabel: "Tier 4 • Exceptionnel en France",
+            tierClass: "tier-4",
+            taxon: "Mammalia / Felidae",
+            iucn: "En danger critique (CR)",
+            author: "Lucas M.",
+            exif: "500mm • f/4.0 • 1/640s",
+            img: "https://images.unsplash.com/photo-1564349683136-77e08dba1ef6?w=1000&auto=format&fit=crop&q=85",
+            lat: 46.52, lng: 6.03,
+            date: "18 Octobre",
+            likes: 54,
+            desc: "Observation furtive à la lisière.",
+            corrections: []
+          }
+        ]
+      }
+    ];
+
+    const CHALLENGES = [
+      { id: "c1", title: "Premier Relevé", desc: "Enregistrer 1 spécimen dans ton carnet.", icon: "🌱", target: 1, current: l => l.length },
+      { id: "c5", title: "Carnet d'Approche (5)", desc: "Atteindre 5 spécimens observés.", icon: "📷", target: 5, current: l => l.length },
+      { id: "c15", title: "Pisteur Régional (15)", desc: "Atteindre 15 espèces répertoriées.", icon: "🎒", target: 15, current: l => l.length },
+      { id: "c30", title: "Conservateur (30)", desc: "Valider 30 observations de terrain.", icon: "🏛️", target: 30, current: l => l.length },
+      { id: "c50", title: "Atlas d'Argent (50)", desc: "Franchir le cap des 50 animaux identifiés.", icon: "🥈", target: 50, current: l => l.length },
+      { id: "c80", title: "Grand Atlas d'Or (80)", desc: "Objectif Suprême : Valider 80 espèces sauvages !", icon: "🏆", target: 80, current: l => l.length },
+      { id: "c100", title: "Légende du Vivant (100)", desc: "Compléter une collection de 100 clichés.", icon: "👑", target: 100, current: l => l.length },
+
+      { id: "r1", title: "Faune Familière (T1)", desc: "Photographier 3 espèces de Tier 1.", icon: "🐦", target: 3, current: l => l.filter(x => x.tier === 1).length },
+      { id: "r2", title: "Sauvage Discret (T2)", desc: "Photographier 3 animaux de Tier 2.", icon: "🦊", target: 3, current: l => l.filter(x => x.tier === 2).length },
+      { id: "r3", title: "Ombre Nocturne (T3)", desc: "Capturer 3 espèces furtives de Tier 3.", icon: "🦉", target: 3, current: l => l.filter(x => x.tier === 3).length },
+      { id: "r4", title: "Reliques Rares (T4)", desc: "Photographier 2 animaux rares de Tier 4.", icon: "💎", target: 2, current: l => l.filter(x => x.tier === 4).length },
+      { id: "r5", title: "Faune Lointaine (T5)", desc: "Débloquer 1 espèce exotique hors d'Europe.", icon: "🌍", target: 1, current: l => l.filter(x => x.tier === 5).length },
+      { id: "r5_5", title: "Expédition Tropicale", desc: "Débloquer 5 espèces exotiques de Tier 5.", icon: "🧭", target: 5, current: l => l.filter(x => x.tier === 5).length },
+
+      { id: "t_bird1", title: "Aile Libre", desc: "Photographier ton 1er oiseau sauvage.", icon: "🪶", target: 1, current: l => l.filter(x => x.classGroup === "oiseau").length },
+      { id: "t_bird10", title: "Maître Ornithologue (10)", desc: "Réunir 10 oiseaux dans ton carnet.", icon: "🦜", target: 10, current: l => l.filter(x => x.classGroup === "oiseau").length },
+      { id: "t_sea", title: "Plongeur Pélagique", desc: "Identifier un requin ou animal marin.", icon: "🦈", target: 1, current: l => l.filter(x => x.classGroup === "marin").length },
+      { id: "t_prim", title: "Primatologue", desc: "Photographier un lémurien ou singe.", icon: "🐒", target: 1, current: l => l.filter(x => x.classGroup === "primate").length },
+      { id: "t_mam10", title: "Faune Mammalienne (10)", desc: "Capturer 10 mammifères sauvages.", icon: "🐾", target: 10, current: l => l.filter(x => x.classGroup === "mammifere").length },
+      { id: "t_herp", title: "Sang-Froid", desc: "Photographier un reptile ou amphibien.", icon: "🦎", target: 1, current: l => l.filter(x => x.classGroup === "herpeto").length },
+      { id: "t_ins", title: "Macro-Explorateur", desc: "Photographier un insecte ou papillon.", icon: "🦋", target: 1, current: l => l.filter(x => x.classGroup === "insecte").length },
+
+      { id: "q_auth", title: "Sceau d'Auteur (10)", desc: "Certifier 10 clichés originaux d'auteur.", icon: "✅", target: 10, current: l => l.filter(x => x.authentic).length },
+      { id: "s_friends", title: "Cercle de Terrain", desc: "Avoir au moins 4 amis dans ton réseau.", icon: "🤝", target: 4, current: () => friendsList.length },
+      { id: "s_correc", title: "Oeil Naturaliste", desc: "Suggérer une précision ou correction à un ami.", icon: "💡", target: 1, current: () => totalCorrectionsSent },
+      { id: "s_likes", title: "Entraide de Terrain", desc: "Donner 3 appréciations aux clichés d'amis.", icon: "❤️", target: 3, current: () => totalLikesGiven }
+    ];
+
+    // ANIMODEX — Supabase Auth + synchronisation cloud
+    const SUPABASE_URL = "https://pjypfdfaveicskkaixfo.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mZ5xvxlviCxkDz8aQeXjXg_ND0jl71J";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let animodexSession = null;
+    let cloudReady = false;
+    let cloudBusy = false;
+    let cloudTimer = null;
+
+    function updateAuthUI(session) {
+      const status = document.getElementById("auth-account-status");
+      if (!status) return;
+      const form = document.getElementById("auth-form");
+      const actions = document.getElementById("auth-connected-actions");
+      if (session?.user) {
+        status.textContent = "Connecté : " + (session.user.email || "compte Google");
+        form.classList.add("hidden"); actions.classList.remove("hidden");
+      } else {
+        status.textContent = "Tu n’es pas connecté. Ton carnet reste sur cet appareil.";
+        form.classList.remove("hidden"); actions.classList.add("hidden");
+      }
+    }
+
+    async function authEmail(create) {
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      if (!email || password.length < 6) { alert("Entre une adresse e-mail et un mot de passe d’au moins 6 caractères."); return; }
+      const status = document.getElementById("auth-account-status"); status.textContent = "Connexion…";
+      try {
+        const result = create
+          ? await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+          : await supabaseClient.auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+        if (create && !result.data.session) { status.textContent = "Confirme ton adresse e-mail depuis le message reçu."; alert("Compte créé. Consulte tes e-mails pour confirmer l’adresse."); return; }
+        if (result.data.session) { animodexSession = result.data.session; updateAuthUI(animodexSession); await loadCloudNotebook(); }
+      } catch (e) { status.textContent = "Erreur : " + e.message; }
+    }
+
+    async function authGoogle() {
+      const { error } = await supabaseClient.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+      if (error) alert("Connexion Google impossible : " + error.message);
+    }
+
+    function scheduleCloudSync() {
+      if (!animodexSession || !cloudReady) return;
+      clearTimeout(cloudTimer); cloudTimer = setTimeout(syncNotebookToCloud, 1200);
+    }
+
+    async function uploadCloudPhoto(obs, uid) {
+      if (!obs.img || !obs.img.startsWith("data:image/")) return obs._photoPath || null;
+      const blob = await (await fetch(obs.img)).blob();
+      const ext = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+      const path = `${uid}/${obs.id}.${ext}`;
+      const { error } = await supabaseClient.storage.from("observation-photos").upload(path, blob, { upsert: true, contentType: blob.type });
+      if (error) throw error;
+      obs._photoPath = path; return path;
+    }
+
+    async function syncNotebookToCloud() {
+      if (!animodexSession || !cloudReady || cloudBusy) return;
+      cloudBusy = true;
+      const status = document.getElementById("auth-account-status");
+      const uid = animodexSession.user.id;
+      try {
+        status.textContent = "Synchronisation du carnet…";
+        const { error: pe } = await supabaseClient.from("profiles").upsert({ id: uid, username: myProfile.name || "Naturaliste", avatar: myProfile.avatar || "", gear: myProfile.gear || "" }, { onConflict: "id" });
+        if (pe) throw pe;
+        for (const obs of unlockedAnimals) {
+          const photoPath = await uploadCloudPhoto(obs, uid);
+          const payload = { ...obs }; delete payload.img; delete payload._photoPath;
+          const { error } = await supabaseClient.from("observations").upsert({ id: String(obs.id), user_id: uid, payload, photo_path: photoPath }, { onConflict: "id" });
+          if (error) throw error;
+        }
+        status.textContent = "Carnet synchronisé avec Supabase ✓";
+      } catch (e) { console.error(e); status.textContent = "Erreur de synchronisation : " + e.message; }
+      finally { cloudBusy = false; }
+    }
+
+    async function loadCloudNotebook() {
+      if (!animodexSession) return;
+      cloudReady = false;
+      const status = document.getElementById("auth-account-status");
+      const uid = animodexSession.user.id;
+      try {
+        const previousOwner = localStorage.getItem("animodex_cloud_owner");
+        if (previousOwner && previousOwner !== uid) {
+          unlockedAnimals = [];
+          myProfile = { name: animodexSession.user.user_metadata?.full_name || animodexSession.user.email?.split("@")[0] || "Naturaliste", avatar: "🦅", gear: "Matériel de terrain", code: "" };
+          friendsList = [];
+        }
+        status.textContent = "Chargement de ton carnet en ligne…";
+        const { data: profile, error: pe } = await supabaseClient.from("profiles").select("*").eq("id", uid).maybeSingle();
+        if (pe) throw pe;
+        if (profile) {
+          myProfile = { ...myProfile, name: profile.username || animodexSession.user.email?.split("@")[0] || "Naturaliste", avatar: profile.avatar || myProfile.avatar, gear: profile.gear || myProfile.gear, code: profile.code || myProfile.code };
+        } else {
+          myProfile.name = animodexSession.user.user_metadata?.full_name || animodexSession.user.email?.split("@")[0] || "Naturaliste";
+        }
+        const { data: rows, error } = await supabaseClient.from("observations").select("id,payload,photo_path").eq("user_id", uid);
+        if (error) throw error;
+        const cloudItems = await Promise.all((rows || []).map(async row => {
+          let img = row.payload?.img || null;
+          if (row.photo_path) {
+            const { data, error: se } = await supabaseClient.storage.from("observation-photos").createSignedUrl(row.photo_path, 3600);
+            if (!se && data?.signedUrl) img = data.signedUrl;
+          }
+          return { ...(row.payload || {}), id: row.id, img, _photoPath: row.photo_path || null };
+        }));
+        // Le carnet local est importé au premier accès si le compte distant est vide.
+        if (cloudItems.length) unlockedAnimals = cloudItems;
+        document.getElementById("profile-name-input").value = myProfile.name;
+        document.getElementById("profile-avatar-select").value = myProfile.avatar;
+        document.getElementById("profile-gear-input").value = myProfile.gear;
+        localStorage.setItem("animodex_v8_catalog", JSON.stringify(unlockedAnimals));
+        localStorage.setItem("animodex_v8_profile", JSON.stringify(myProfile));
+        localStorage.setItem("animodex_cloud_owner", uid);
+        cloudReady = true;
+        renderCatalog(); renderSocialPage(); renderBadges(); renderSettings();
+        if (!cloudItems.length && unlockedAnimals.length) await syncNotebookToCloud();
+        else status.textContent = "Carnet chargé depuis ton compte ✓";
+      } catch (e) { console.error(e); status.textContent = "Erreur de chargement : " + e.message; cloudReady = false; }
+    }
+
+    async function initAnimodexCloud() {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (error) { console.error(error); return; }
+      animodexSession = data.session; updateAuthUI(animodexSession);
+      if (animodexSession) await loadCloudNotebook();
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        animodexSession = session; updateAuthUI(session);
+        if (event === "SIGNED_IN" && session) setTimeout(loadCloudNotebook, 0);
+        if (event === "SIGNED_OUT") { cloudReady = false; unlockedAnimals = []; myProfile = { name: "Naturaliste", avatar: "🦅", gear: "Matériel de terrain", code: "" }; saveState(); renderCatalog(); renderSettings(); }
+      });
+    }
+
+    let unlockedAnimals = [];
+    let friendsList = [...INITIAL_FRIENDS];
+    let myProfile = { name: "Thomas L.", avatar: "🦅", gear: "iPad Air / Téléobjectif", code: "#ANM-8492" };
+    let totalLikesGiven = 0;
+    let totalCorrectionsSent = 0;
+
+    let currentFilterTier = "all";
+    let currentPhotoDataUrl = null;
+    let pendingPhotoMetadata = {};
+    let selectedSpeciesObj = null;
+    let userGPS = null;
+
+    let mapInstance = null;
+    let tileLayerPlan = null;
+    let tileLayerSat = null;
+    let isSatellite = false;
+    let showFriendsOnMap = true;
+    let mapMarkers = [];
+    let appTheme = localStorage.getItem("animodex_theme") || "light";
+
+    function applyTheme(theme) {
+      appTheme = theme === "dark" ? "dark" : "light";
+      document.body.setAttribute("data-theme", appTheme);
+      document.documentElement.style.colorScheme = appTheme;
+      const metaTheme = document.getElementById("meta-theme-color");
+      if (metaTheme) metaTheme.setAttribute("content", appTheme === "dark" ? "#101714" : "#f2f0e7");
+      localStorage.setItem("animodex_theme", appTheme);
+      document.querySelectorAll("[data-theme-choice]").forEach(btn => {
+        const active = btn.getAttribute("data-theme-choice") === appTheme;
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    try {
+      const savedCatalog = localStorage.getItem("animodex_v8_catalog");
+      if (savedCatalog) unlockedAnimals = JSON.parse(savedCatalog);
+      const savedProfile = localStorage.getItem("animodex_v8_profile");
+      if (savedProfile) myProfile = JSON.parse(savedProfile);
+      const savedFriends = localStorage.getItem("animodex_v8_friends");
+      if (savedFriends) friendsList = JSON.parse(savedFriends);
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem("animodex_v8_catalog", JSON.stringify(unlockedAnimals));
+        localStorage.setItem("animodex_v8_profile", JSON.stringify(myProfile));
+        localStorage.setItem("animodex_v8_friends", JSON.stringify(friendsList));
+        scheduleCloudSync();
+        return true;
+      } catch (e) {
+        console.error("Échec de sauvegarde ANIMODEX", e);
+        alert("La sauvegarde a échoué. Le stockage de l'appareil est peut-être plein. Essaie de supprimer quelques observations avec de grandes photos.");
+        return false;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("nav-catalog").addEventListener("click", () => navigateTo("catalog"));
+      document.getElementById("nav-scanner").addEventListener("click", () => navigateTo("scanner"));
+      document.getElementById("nav-social").addEventListener("click", () => navigateTo("social"));
+      document.getElementById("nav-badges").addEventListener("click", () => navigateTo("badges"));
+      document.getElementById("nav-map").addEventListener("click", () => navigateTo("map"));
+      document.getElementById("nav-settings").addEventListener("click", () => navigateTo("settings"));
+      applyTheme(appTheme);
+      document.getElementById("btn-auth-signin").addEventListener("click", () => authEmail(false));
+      document.getElementById("btn-auth-signup").addEventListener("click", () => authEmail(true));
+      document.getElementById("btn-auth-google").addEventListener("click", authGoogle);
+      document.getElementById("btn-auth-signout").addEventListener("click", async () => { const { error } = await supabaseClient.auth.signOut(); if (error) alert(error.message); });
+      document.getElementById("btn-cloud-sync").addEventListener("click", syncNotebookToCloud);
+      initAnimodexCloud();
+
+      document.getElementById("cta-open-scanner").addEventListener("click", () => navigateTo("scanner"));
+      document.getElementById("btn-empty-scan").addEventListener("click", () => navigateTo("scanner"));
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentFilterTier = btn.getAttribute("data-tier");
+          renderCatalog();
+        });
+      });
+
+      document.getElementById("input-gallery").addEventListener("change", onPhotoSelected);
+      document.getElementById("input-camera").addEventListener("change", onPhotoSelected);
+      document.getElementById("scan-img-preview").addEventListener("click", () => {
+        if (currentPhotoDataUrl) openLightbox({
+          name: selectedSpeciesObj ? selectedSpeciesObj.name : "Aperçu de Terrain",
+          latin: selectedSpeciesObj ? selectedSpeciesObj.latin : "Spécimen en cours",
+          tierLabel: selectedSpeciesObj ? selectedSpeciesObj.tierLabel : "Observation",
+          tierClass: selectedSpeciesObj ? selectedSpeciesObj.tierClass : "tier-2",
+          img: currentPhotoDataUrl,
+          author: myProfile.name,
+          lat: userGPS ? userGPS.lat : null,
+          lng: userGPS ? userGPS.lng : null,
+          exif: myProfile.gear,
+          iucn: selectedSpeciesObj ? selectedSpeciesObj.iucn : "Observé",
+          desc: selectedSpeciesObj ? selectedSpeciesObj.desc : "Cliché pris en milieu naturel."
+        });
+      });
+      document.getElementById("btn-zoom-scan-preview").addEventListener("click", () => {
+        document.getElementById("scan-img-preview").click();
+      });
+
+      const searchInput = document.getElementById("user-search-input");
+      let searchDebounce = null;
+      searchInput.addEventListener("input", (e) => {
+        const val = e.target.value.trim();
+        clearTimeout(searchDebounce);
+        if (val.length < 2) {
+          document.getElementById("search-suggestions-dropdown").classList.add("hidden");
+          return;
+        }
+        searchDebounce = setTimeout(() => fetchLiveAutocomplete(val), 200);
+      });
+
+      document.querySelectorAll(".quick-species").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const name = btn.getAttribute("data-search");
+          searchInput.value = name;
+          selectSpeciesByName(name);
+        });
+      });
+
+      document.getElementById("btn-refresh-gps").addEventListener("click", updateGPS);
+      document.getElementById("btn-save-animal").addEventListener("click", saveAnimalToCatalog);
+
+      document.getElementById("profile-name-input").value = myProfile.name;
+      document.getElementById("profile-avatar-select").value = myProfile.avatar;
+      document.getElementById("profile-gear-input").value = myProfile.gear;
+
+      document.getElementById("btn-save-profile").addEventListener("click", () => {
+        myProfile.name = document.getElementById("profile-name-input").value.trim() || "Naturaliste";
+        myProfile.avatar = document.getElementById("profile-avatar-select").value;
+        myProfile.gear = document.getElementById("profile-gear-input").value.trim() || "Matériel de terrain";
+        saveState();
+        renderCatalog();
+        alert("Profil mis à jour !");
+      });
+
+      document.getElementById("btn-copy-code").addEventListener("click", () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(myProfile.code);
+        alert(`Code ami ${myProfile.code} copié !`);
+      });
+
+      document.getElementById("btn-add-friend").addEventListener("click", addNewFriend);
+      document.getElementById("btn-close-friend-view").addEventListener("click", () => {
+        document.getElementById("friend-catalog-viewer").classList.add("hidden");
+      });
+
+      document.getElementById("btn-toggle-friend-pins").addEventListener("click", (e) => {
+        showFriendsOnMap = !showFriendsOnMap;
+        e.target.textContent = `Amis sur la carte : ${showFriendsOnMap ? "OUI" : "NON"}`;
+        renderMap();
+      });
+
+      document.getElementById("btn-toggle-map-style").addEventListener("click", toggleMapLayer);
+
+      document.getElementById("btn-close-lightbox").addEventListener("click", closeLightbox);
+      document.getElementById("photo-lightbox").addEventListener("click", (e) => {
+        if (e.target.id === "photo-lightbox") closeLightbox();
+      });
+
+      document.querySelectorAll("[data-theme-choice]").forEach(btn => btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-choice"))));
+      document.getElementById("settings-edit-profile").addEventListener("click", () => { navigateTo("social"); document.getElementById("profile-name-input").focus(); });
+      document.getElementById("btn-export-data").addEventListener("click", exportAppData);
+      document.getElementById("input-import-data").addEventListener("change", importAppData);
+      document.getElementById("btn-delete-observations").addEventListener("click", deleteAllObservations);
+      document.getElementById("btn-delete-account").addEventListener("click", deleteLocalAccount);
+
+      document.getElementById("gps-display").textContent = "Appuie sur Actualiser pour récupérer ta position";
+      renderCatalog();
+      renderSocialPage();
+      renderBadges();
+      renderSettings();
+    });
+
+    async function onPhotoSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      pendingPhotoMetadata = { fileName: file.name || null, fileSize: file.size || null, mimeType: file.type || null };
+      // Lire les métadonnées AVANT le redimensionnement : le canvas les supprimerait.
+      try {
+        if (window.exifr && file.type.startsWith("image/")) {
+          const meta = await window.exifr.parse(file, { gps:true, exif:true, tiff:true, xmp:false, iptc:false });
+          if (meta) {
+            const pick = (...keys) => { for (const k of keys) if (meta[k] !== undefined && meta[k] !== null) return meta[k]; return null; };
+            pendingPhotoMetadata = {
+              ...pendingPhotoMetadata,
+              make:pick("Make"), model:pick("Model"), lens:pick("LensModel","Lens"),
+              iso:pick("ISO","PhotographicSensitivity"), aperture:pick("FNumber","ApertureValue"),
+              shutter:pick("ExposureTime","ShutterSpeedValue"), focalLength:pick("FocalLength"),
+              dateTime:pick("DateTimeOriginal","CreateDate","DateTime"),
+              gpsLat:pick("latitude"), gpsLng:pick("longitude"), gpsAltitude:pick("GPSAltitude")
+            };
+          }
+        }
+      } catch (err) { console.info("Métadonnées EXIF indisponibles pour cette image", err); }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 720; let w=tempImg.width, h=tempImg.height;
+          if (w>h && w>maxDim) { h=Math.round(h*maxDim/w); w=maxDim; }
+          else if (h>maxDim) { w=Math.round(w*maxDim/h); h=maxDim; }
+          canvas.width=w; canvas.height=h;
+          canvas.getContext("2d").drawImage(tempImg,0,0,w,h);
+          currentPhotoDataUrl=canvas.toDataURL("image/jpeg",0.68);
+          const previewEl=document.getElementById("scan-img-preview");
+          previewEl.src=currentPhotoDataUrl; previewEl.classList.remove("hidden");
+          document.getElementById("btn-zoom-scan-preview").classList.remove("hidden");
+          document.getElementById("scan-placeholder").classList.add("hidden");
+          checkValidationReady();
+        };
+        tempImg.onerror=()=>alert("Impossible de lire cette image. Essaie une autre photo.");
+        tempImg.src=ev.target.result;
+      };
+      reader.onerror=()=>alert("La lecture de la photo a échoué.");
+      reader.readAsDataURL(file);
+    }
+
+    async function fetchLiveAutocomplete(query) {
+      const dropdown = document.getElementById("search-suggestions-dropdown");
+      const qLower = query.toLowerCase();
+
+      const localMatches = SPECIES_DB.filter(sp =>
+        sp.name.toLowerCase().includes(qLower) ||
+        sp.latin.toLowerCase().includes(qLower)
+      ).map(sp => ({ name: sp.name, latin: sp.latin, source: "Atlas Local", speciesObj: sp }));
+
+      let apiMatches = [];
+      try {
+        const res = await fetch(`https://api.inaturalist.org/v1/taxa/autocomplete?q=${encodeURIComponent(query)}&locale=fr&per_page=5`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.results) {
+            apiMatches = data.results
+              .filter(t => t.iconic_taxon_name !== "Plantae" && t.iconic_taxon_name !== "Fungi")
+              .map(t => ({
+                name: t.preferred_common_name || t.name,
+                latin: t.name,
+                source: "iNaturalist",
+                speciesObj: convertInatTaxonToSpecies(t)
+              }));
+          }
+        }
+      } catch (e) {}
+
+      const combined = [...localMatches, ...apiMatches].slice(0, 6);
+      if (combined.length === 0) {
+        dropdown.classList.add("hidden");
+        return;
+      }
+
+      dropdown.innerHTML = combined.map((item, idx) => `
+        <button type="button" data-idx="${idx}" class="autocomplete-item w-full text-left px-4 py-3 hover:bg-[#28322c] flex items-center justify-between transition cursor-pointer">
+          <div>
+            <span class="text-xs font-bold text-white block">${item.name}</span>
+            <span class="text-[10px] italic text-[#98a49c] font-mono">${item.latin}</span>
+          </div>
+          <span class="text-[9px] px-2 py-0.5 rounded bg-[#131816] text-[#74c69d] border border-[#2d3731] font-semibold">${item.source}</span>
+        </button>
+      `).join("");
+
+      dropdown.classList.remove("hidden");
+
+      dropdown.querySelectorAll(".autocomplete-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const chosen = combined[Number(btn.getAttribute("data-idx"))];
+          document.getElementById("user-search-input").value = chosen.name;
+          dropdown.classList.add("hidden");
+          selectSpeciesObj(chosen.speciesObj);
+        });
+      });
+    }
+
+    function selectSpeciesByName(name) {
+      const found = SPECIES_DB.find(s => s.name.toLowerCase().includes(name.toLowerCase()));
+      if (found) {
+        selectSpeciesObj(found);
+      } else {
+        selectSpeciesObj({
+          key: "custom_" + Date.now(),
+          name: name,
+          latin: "Taxon d'observation",
+          tier: 2,
+          tierLabel: "Tier 2 • Sauvage Discret",
+          tierClass: "tier-2",
+          taxon: "Faune Sauvage",
+          classGroup: "mammifere",
+          iucn: "Observé",
+          habitat: "Milieu naturel",
+          desc: `Spécimen référencé avec précision sur le terrain sous le nom « ${name} ».`,
+          criteria: "Caractères morphologiques validés par l'observateur."
+        });
+      }
+    }
+
+    function selectSpeciesObj(sp) {
+      selectedSpeciesObj = sp;
+      document.getElementById("res-common-name").textContent = sp.name;
+      document.getElementById("res-latin-name").textContent = sp.latin;
+      document.getElementById("res-taxon-group").textContent = sp.taxon;
+      document.getElementById("res-iucn-status").textContent = sp.iucn;
+      document.getElementById("res-habitat").textContent = sp.habitat;
+      document.getElementById("res-description").textContent = sp.desc;
+
+      const tierPill = document.getElementById("res-tier-pill");
+      tierPill.textContent = sp.tierLabel;
+      tierPill.className = `px-3 py-1 rounded-full text-[10px] font-bold border ${sp.tierClass}`;
+
+      document.getElementById("scan-result-panel").classList.remove("hidden");
+      checkValidationReady();
+    }
+
+    function convertInatTaxonToSpecies(taxon) {
+      const common = taxon.preferred_common_name || taxon.name;
+      const latin = taxon.name;
+      const iconic = (taxon.iconic_taxon_name || "").toLowerCase();
+
+      let tier = 2;
+      let tierLabel = "Tier 2 • Sauvage Discret";
+      let classGroup = "mammifere";
+      let habitat = "Milieu naturel";
+
+      if (iconic.includes("aves")) { classGroup = "oiseau"; tier = 2; tierLabel = "Tier 2 • Avifaune"; }
+      else if (iconic.includes("actinopterygii") || iconic.includes("mollusca") || common.toLowerCase().includes("requin")) {
+        classGroup = "marin"; tier = 4; tierLabel = "Tier 4 • Pélagique"; habitat = "Milieu marin";
+      }
+
+      const exoticWords = ["toucan", "lémur", "maki", "lion", "tigre", "éléphant", "girafe", "zèbre", "panda", "koala", "kangourou"];
+      if (exoticWords.some(w => common.toLowerCase().includes(w))) {
+        tier = 5; tierLabel = "Tier 5 • Exotique"; habitat = "Biomes extra-européens";
+        if (common.toLowerCase().includes("lémur") || common.toLowerCase().includes("maki") || common.toLowerCase().includes("singe")) classGroup = "primate";
+      }
+
+      return {
+        key: "inat_" + taxon.id,
+        name: common.charAt(0).toUpperCase() + common.slice(1),
+        latin: latin,
+        tier: tier,
+        tierLabel: tierLabel,
+        tierClass: `tier-${tier}`,
+        taxon: taxon.iconic_taxon_name || 'Animalia',
+        classGroup: classGroup,
+        iucn: "iNaturalist",
+        habitat: habitat,
+        desc: taxon.wikipedia_summary ? taxon.wikipedia_summary.replace(/<[^>]*>?/gm, "") : `Spécimen taxinomique répertorié sous le taxon ${latin}.`,
+        criteria: "Validation scientifique par indexation."
+      };
+    }
+
+    function checkValidationReady() {
+      const btn = document.getElementById("btn-validate-specimen");
+      if (currentPhotoDataUrl && selectedSpeciesObj) {
+        btn.disabled = false;
+        btn.className = "w-full py-4 rounded-2xl font-bold text-xs uppercase tracking-wider bg-[#b46a48] hover:bg-[#9d5838] active:scale-95 text-white cursor-pointer transition shadow-lg shadow-[#b46a48]/20";
+        btn.textContent = "Valider et Enregistrer ce spécimen";
+        btn.onclick = saveAnimalToCatalog;
+      }
+    }
+
+    function saveAnimalToCatalog() {
+      if (!currentPhotoDataUrl || !selectedSpeciesObj) {
+        alert("Ajoute une photo et sélectionne une espèce avant l'enregistrement.");
+        return;
+      }
+
+      const saveButton = document.getElementById("btn-save-animal");
+      const validateButton = document.getElementById("btn-validate-specimen");
+      const previousText = saveButton.textContent;
+      saveButton.disabled = true;
+      saveButton.textContent = "Enregistrement…";
+      if (validateButton) validateButton.disabled = true;
+
+      try {
+        // Ne pas attendre le GPS ici : certains navigateurs intégrés sur iPad
+        // ne terminent jamais la demande de localisation. On utilise uniquement
+        // la dernière position connue, si elle existe.
+        const embeddedGps = Number.isFinite(pendingPhotoMetadata.gpsLat) && Number.isFinite(pendingPhotoMetadata.gpsLng)
+          ? { lat: pendingPhotoMetadata.gpsLat, lng: pendingPhotoMetadata.gpsLng, accuracy: null, source: "EXIF photo" }
+          : null;
+        const deviceGps = userGPS && Number.isFinite(userGPS.lat) && Number.isFinite(userGPS.lng)
+          ? { ...userGPS, source: "GPS appareil au moment de l'ajout" }
+          : null;
+        const coords = embeddedGps || deviceGps;
+        const meta = pendingPhotoMetadata || {};
+        const exifParts = [meta.make || meta.model ? [meta.make,meta.model].filter(Boolean).join(" ") : null,
+          meta.lens || null, meta.focalLength ? `${meta.focalLength} mm` : null,
+          meta.aperture ? `f/${Number(meta.aperture).toFixed(1)}` : null,
+          meta.shutter ? `${meta.shutter < 1 ? `1/${Math.round(1/meta.shutter)} s` : `${meta.shutter} s`}` : null,
+          meta.iso ? `ISO ${meta.iso}` : null,
+          meta.dateTime ? `Pris le ${meta.dateTime instanceof Date ? meta.dateTime.toLocaleString("fr-FR") : meta.dateTime}` : null].filter(Boolean);
+        const exifSummary = exifParts.length ? exifParts.join(" • ") : "Données EXIF non disponibles";
+
+        const isAuthentic = document.getElementById("chk-authentic").checked;
+        const newObs = {
+          id: Date.now(),
+          ...selectedSpeciesObj,
+          conf: 100,
+          authentic: isAuthentic,
+          author: myProfile.name,
+          exif: exifSummary,
+          photoMetadata: meta,
+          locationSource: coords ? coords.source : null,
+          img: currentPhotoDataUrl,
+          lat: coords ? coords.lat : null,
+          lng: coords ? coords.lng : null,
+          gpsAccuracy: coords ? coords.accuracy : null,
+          date: new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }),
+          corrections: []
+        };
+
+        unlockedAnimals.unshift(newObs);
+        if (!saveState()) {
+          unlockedAnimals.shift();
+          return;
+        }
+
+        currentPhotoDataUrl = null;
+        pendingPhotoMetadata = {};
+        document.getElementById("scan-img-preview").src = "";
+        document.getElementById("scan-img-preview").classList.add("hidden");
+        document.getElementById("btn-zoom-scan-preview").classList.add("hidden");
+        document.getElementById("scan-placeholder").classList.remove("hidden");
+        document.getElementById("input-gallery").value = "";
+        document.getElementById("input-camera").value = "";
+        document.getElementById("user-search-input").value = "";
+        selectedSpeciesObj = null;
+        document.getElementById("scan-result-panel").classList.add("hidden");
+
+        renderCatalog();
+        renderBadges();
+        navigateTo("catalog");
+        alert("Observation enregistrée dans ton carnet !");
+      } catch (error) {
+        console.error("Erreur pendant l'enregistrement ANIMODEX :", error);
+        alert("L'enregistrement a échoué. Essaie avec une photo plus légère.");
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = previousText || "Enregistrer dans le carnet";
+        if (validateButton) {
+          validateButton.disabled = false;
+          validateButton.textContent = "Valider et Enregistrer ce spécimen";
+        }
+      }
+    }
+
+    function removeObservation(id) {
+      const obs = unlockedAnimals.find(o => o.id === id);
+      if (!obs) return;
+      if (!confirm(`Supprimer définitivement l'observation de « ${obs.name} » de ton carnet ?`)) return;
+
+      unlockedAnimals = unlockedAnimals.filter(o => o.id !== id);
+      saveState();
+      renderCatalog();
+      renderBadges();
+      if (mapInstance) renderMap();
+    }
+
+    function openLightbox(item) {
+      const lb = document.getElementById("photo-lightbox");
+      document.getElementById("lb-title").textContent = item.name;
+      document.getElementById("lb-latin").textContent = item.latin;
+      document.getElementById("lb-image").src = item.img;
+      document.getElementById("lb-author").textContent = `Photographie de ${item.author || myProfile.name} · ${item.date || "Aujourd'hui"}`;
+      document.getElementById("lb-coords").textContent = item.lat != null && item.lng != null
+        ? `GPS : ${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}${item.gpsAccuracy ? ` (±${Math.round(item.gpsAccuracy)} m)` : ""}`
+        : "Localisation non enregistrée";
+      const pm = item.photoMetadata || {};
+      const detailLines = [
+        item.exif || "Données EXIF non disponibles",
+        pm.dateTime ? `Prise de vue : ${new Date(pm.dateTime).toLocaleString("fr-FR")}` : null,
+        pm.lens ? `Objectif : ${pm.lens}` : null,
+        item.locationSource ? `Origine GPS : ${item.locationSource}` : null,
+        pm.gpsAltitude != null ? `Altitude : ${Math.round(pm.gpsAltitude)} m` : null
+      ].filter(Boolean);
+      document.getElementById("lb-exif").textContent = detailLines.join("\n");
+      document.getElementById("lb-iucn").textContent = `Statut : ${item.iucn || "Observé"}`;
+      document.getElementById("lb-desc").textContent = item.desc || "";
+
+      const badge = document.getElementById("lb-tier-badge");
+      badge.textContent = item.tierLabel || "Observation";
+      badge.className = `px-3 py-1 rounded-full text-[10px] font-bold border ${item.tierClass || "tier-2"}`;
+
+      lb.classList.remove("hidden", "pointer-events-none");
+      lb.classList.add("pointer-events-auto");
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById("photo-lightbox");
+      lb.classList.add("hidden", "pointer-events-none");
+      lb.classList.remove("pointer-events-auto");
+    }
+
+    function navigateTo(page) {
+      const pages = ["catalog", "scanner", "social", "badges", "map", "settings"];
+      pages.forEach(p => {
+        document.getElementById(`page-${p}`).classList.toggle("hidden", p !== page);
+        const navBtn = document.getElementById(`nav-${p}`);
+        if (p === page) {
+          navBtn.className = "px-3.5 py-2 font-semibold rounded-xl bg-[#b46a48] text-white transition cursor-pointer shrink-0 shadow";
+        } else {
+          navBtn.className = "px-3.5 py-2 font-semibold rounded-xl text-[#98a49c] hover:text-white transition cursor-pointer shrink-0";
+        }
+      });
+
+      if (page === "catalog") renderCatalog();
+      if (page === "social") renderSocialPage();
+      if (page === "badges") renderBadges();
+      if (page === "map") renderMap();
+      if (page === "settings") renderSettings();
+    }
+
+    function renderCatalog() {
+      const count = unlockedAnimals.length;
+      const points = unlockedAnimals.reduce((acc, item) => acc + (item.tier * 250), 0);
+
+      document.getElementById("hdr-count").textContent = count;
+      document.getElementById("stat-unlocked").textContent = count;
+      document.getElementById("stat-score").textContent = points;
+      document.getElementById("my-username-display").textContent = `Carnet de ${myProfile.name}`;
+      document.getElementById("my-avatar-badge").textContent = (myProfile.name || "A").trim().charAt(0).toUpperCase();
+      document.getElementById("my-friend-code-display").textContent = `Code : ${myProfile.code}`;
+
+      const pct80 = Math.min(Math.round((count / 80) * 100), 100);
+      document.getElementById("atlas-progress-label").textContent = `${count} / 80 espèces (${pct80}%)`;
+      document.getElementById("atlas-progress-bar").style.width = `${pct80}%`;
+
+      const rankEl = document.getElementById("user-rank-badge");
+      if (count === 0) rankEl.textContent = "Naturaliste Novice";
+      else if (count < 5) rankEl.textContent = "Éclaireur de Terrain";
+      else if (count < 15) rankEl.textContent = "Photographe Animalier";
+      else if (count < 30) rankEl.textContent = "Pisteur Confirmé";
+      else if (count < 80) rankEl.textContent = "Conservateur de la Faune";
+      else rankEl.textContent = "Maître Suprême (80+)";
+
+      const emptyEl = document.getElementById("catalog-empty");
+      const gridEl = document.getElementById("catalog-grid");
+
+      if (count === 0) {
+        emptyEl.classList.remove("hidden");
+        gridEl.classList.add("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      gridEl.classList.remove("hidden");
+
+      const filtered = currentFilterTier === "all"
+        ? unlockedAnimals
+        : unlockedAnimals.filter(a => a.tier === Number(currentFilterTier));
+
+      gridEl.innerHTML = filtered.map(item => `
+        <article class="relative bg-[#232b26] rounded-[2rem] overflow-hidden border border-[#313c34] hover:border-[#b46a48]/50 transition flex flex-col justify-between shadow-xl group">
+          <button type="button" data-del-obs="${item.id}" title="Supprimer ce cliché" class="btn-del-obs absolute top-3.5 right-3.5 z-20 w-7 h-7 rounded-full bg-black/70 hover:bg-rose-900/90 text-[#eceee9] border border-white/20 flex items-center justify-center text-xs font-bold transition cursor-pointer">
+            ✕
+          </button>
+
+          <div class="relative h-60 bg-[#161c19] overflow-hidden cursor-zoom-in photo-card-trigger" data-id="${item.id}">
+            <img src="${item.img}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#161c19] via-transparent to-transparent"></div>
+            
+            <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full text-[10px] font-bold ${item.tierClass} backdrop-blur-md">
+              ${item.tierLabel}
+            </span>
+            <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between text-[11px] text-[#cfd6ce]">
+              <span>${item.lat != null && item.lng != null ? `GPS · ${item.lat.toFixed(3)}, ${item.lng.toFixed(3)}` : "Sans GPS"}</span>
+              <span>${item.date}</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3 flex-1 flex flex-col justify-between">
+            <div class="space-y-1.5">
+              <h3 class="text-xl font-bold text-white font-serif leading-tight">${item.name}</h3>
+              <p class="text-xs italic text-[#98a49c] font-mono">${item.latin}</p>
+              ${item.corrections && item.corrections.length > 0 ? `
+                <div class="mt-2 text-[11px] bg-[#18201c] px-3 py-1.5 rounded-xl border border-[#2d3731] text-[#d88c42]">
+                  <strong>Précision validée :</strong> ${item.corrections[item.corrections.length - 1].suggestion}
+                </div>
+              ` : ''}
+              <p class="text-xs text-[#cfd6ce] leading-relaxed line-clamp-2 mt-2">${item.desc}</p>
+            </div>
+
+            <div class="pt-3 border-t border-[#313c34] flex items-center justify-between text-[11px] text-[#98a49c] font-mono">
+              <span>${item.exif}</span>
+              <span class="text-[#74c69d] font-bold">✓ Indexé</span>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      gridEl.querySelectorAll(".photo-card-trigger").forEach(el => {
+        el.addEventListener("click", () => {
+          const id = Number(el.getAttribute("data-id"));
+          const item = unlockedAnimals.find(x => x.id === id);
+          if (item) openLightbox(item);
+        });
+      });
+
+      gridEl.querySelectorAll(".btn-del-obs").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const id = Number(btn.getAttribute("data-del-obs"));
+          removeObservation(id);
+        });
+      });
+    }
+
+    function renderSocialPage() {
+      document.getElementById("hdr-friends").textContent = friendsList.length;
+
+      const friendsGrid = document.getElementById("friends-list-grid");
+      if (friendsList.length === 0) {
+        friendsGrid.innerHTML = `
+          <div class="col-span-3 py-6 text-center text-xs text-[#98a49c] border border-dashed border-[#313c34] rounded-2xl">
+            Aucun ami ajouté pour l'instant. Partage ton code ami ou ajoute un contact ci-dessus.
+          </div>
+        `;
+      } else {
+        friendsGrid.innerHTML = friendsList.map((f, fIdx) => `
+          <div class="relative bg-[#18201c] p-4.5 rounded-2xl border border-[#2d3731] hover:border-[#b46a48]/50 transition flex flex-col justify-between space-y-3.5 shadow-inner">
+            <button type="button" data-del-id="${f.id}" title="Retirer cet ami" class="btn-delete-friend absolute top-2.5 right-2.5 w-6 h-6 rounded-lg bg-[#232b26] hover:bg-rose-950/80 text-[#98a49c] hover:text-rose-400 border border-[#313c34] flex items-center justify-center text-[11px] font-bold transition cursor-pointer">
+              ✕
+            </button>
+
+            <div class="flex items-center gap-3 pr-6">
+              <div class="w-12 h-12 rounded-2xl bg-[#232b26] border border-[#313c34] flex items-center justify-center text-2xl shrink-0 shadow">
+                ${f.avatar}
+              </div>
+              <div class="min-w-0">
+                <h4 class="text-sm font-bold text-white truncate">${f.name}</h4>
+                <p class="text-[10px] text-[#d88c42] font-semibold truncate">${f.rank}</p>
+                <p class="text-[10px] text-[#98a49c] font-mono">${f.code}</p>
+              </div>
+            </div>
+
+            <button type="button" data-fidx="${fIdx}" class="btn-open-friend-catalog w-full py-2.5 bg-[#232b26] hover:bg-[#b46a48] text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-sm">
+              Voir son Carnet (${f.catalog.length})
+            </button>
+          </div>
+        `).join("");
+
+        friendsGrid.querySelectorAll(".btn-open-friend-catalog").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const friend = friendsList[Number(btn.getAttribute("data-fidx"))];
+            if (friend) openFriendCatalog(friend);
+          });
+        });
+
+        friendsGrid.querySelectorAll(".btn-delete-friend").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const friendId = btn.getAttribute("data-del-id");
+            removeFriend(friendId);
+          });
+        });
+      }
+
+      const feedGrid = document.getElementById("social-feed-grid");
+      const allFriendPhotos = [];
+      friendsList.forEach(f => {
+        f.catalog.forEach(photo => allFriendPhotos.push({ ...photo, friendName: f.name, friendAvatar: f.avatar, friendId: f.id }));
+      });
+
+      if (allFriendPhotos.length === 0) {
+        feedGrid.innerHTML = `
+          <div class="col-span-3 py-8 text-center text-xs text-[#98a49c] bg-[#232b26]/40 border border-[#313c34] rounded-[2rem]">
+            Le flux communautaire est vide. Ajoute des amis pour découvrir leurs observations.
+          </div>
+        `;
+        return;
+      }
+
+      feedGrid.innerHTML = allFriendPhotos.map((item, idx) => `
+        <div class="bg-[#232b26] rounded-[2rem] overflow-hidden border border-[#313c34] flex flex-col justify-between shadow-xl">
+          <div class="px-5 py-3.5 flex items-center justify-between border-b border-[#313c34]">
+            <div class="flex items-center gap-3">
+              <span class="avatar-mark">${(item.friendName || "N").trim().charAt(0).toUpperCase()}</span>
+              <div>
+                <span class="text-xs font-bold text-white block leading-none">${item.friendName}</span>
+                <span class="text-[10px] text-[#98a49c] mt-0.5 block">${item.date}</span>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-[9px] font-bold ${item.tierClass}">${item.tierLabel}</span>
+          </div>
+
+          <div class="relative h-52 bg-[#161c19] cursor-zoom-in feed-photo-trigger" data-idx="${idx}">
+            <img src="${item.img}" alt="${item.name}" class="w-full h-full object-cover hover:scale-105 transition duration-500">
+            <span class="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-black/80 text-[10px] text-white backdrop-blur-xl">Aperçu HD</span>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <div>
+              <h4 class="text-base font-bold text-white font-serif">${item.name}</h4>
+              <p class="text-[11px] italic text-[#98a49c] font-mono">${item.latin}</p>
+              <p class="text-xs text-[#cfd6ce] mt-1.5">${item.desc}</p>
+            </div>
+
+            <div class="pt-3 border-t border-[#313c34] space-y-2">
+              ${item.corrections && item.corrections.length > 0 ? `
+                <div class="text-[11px] bg-[#18201c] p-2.5 rounded-xl border border-[#2d3731] text-[#d88c42]">
+                  <strong>Précision :</strong> ${item.corrections[item.corrections.length - 1].suggestion} (${item.corrections[item.corrections.length - 1].author})
+                </div>
+              ` : ''}
+              <div class="flex gap-1.5">
+                <input type="text" placeholder="Préciser l'espèce ou sous-espèce..." id="correction-input-${idx}" class="w-full bg-[#18201c] text-white text-[11px] px-3 py-2 rounded-xl border border-[#2d3731] focus:outline-none select-text">
+                <button type="button" onclick="submitCorrection('${item.friendId}', ${item.id}, ${idx})" class="bg-[#28322c] hover:bg-[#b46a48] text-white text-[11px] font-bold px-3.5 py-2 rounded-xl transition shrink-0 cursor-pointer">
+                  Envoyer
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      feedGrid.querySelectorAll(".feed-photo-trigger").forEach(el => {
+        el.addEventListener("click", () => {
+          const item = allFriendPhotos[Number(el.getAttribute("data-idx"))];
+          if (item) openLightbox(item);
+        });
+      });
+    }
+
+    function removeFriend(friendId) {
+      const friend = friendsList.find(f => f.id === friendId);
+      if (!friend) return;
+
+      if (!confirm(`Retirer ${friend.name} de ta liste d'amis ?`)) return;
+
+      friendsList = friendsList.filter(f => f.id !== friendId);
+      document.getElementById("friend-catalog-viewer").classList.add("hidden");
+      
+      saveState();
+      renderSocialPage();
+      renderBadges();
+      if (mapInstance) renderMap();
+    }
+
+    function submitCorrection(friendId, photoId, feedIdx) {
+      const input = document.getElementById(`correction-input-${feedIdx}`);
+      const val = input.value.trim();
+      if (!val) return;
+
+      const friend = friendsList.find(f => f.id === friendId);
+      if (friend) {
+        const photo = friend.catalog.find(p => p.id === photoId);
+        if (photo) {
+          if (!photo.corrections) photo.corrections = [];
+          photo.corrections.push({ author: myProfile.name, suggestion: val });
+          totalCorrectionsSent++;
+          saveState();
+          renderSocialPage();
+          renderBadges();
+          alert("Précision transmise avec succès !");
+        }
+      }
+    }
+
+    function openFriendCatalog(friend) {
+      const viewer = document.getElementById("friend-catalog-viewer");
+      document.getElementById("friend-view-avatar").textContent = (friend.name || "N").trim().charAt(0).toUpperCase();
+      document.getElementById("friend-view-rank").textContent = `${friend.rank} • ${friend.code}`;
+      document.getElementById("friend-view-name").textContent = `Carnet de ${friend.name}`;
+      document.getElementById("friend-view-bio").textContent = `${friend.bio} • Matériel : ${friend.gear}`;
+
+      const grid = document.getElementById("friend-catalog-grid");
+      grid.innerHTML = friend.catalog.map((item, idx) => `
+        <div class="bg-[#18201c] rounded-[2rem] overflow-hidden border border-[#2d3731] flex flex-col justify-between shadow-xl">
+          <div class="relative h-52 bg-black cursor-zoom-in friend-item-zoom" data-idx="${idx}">
+            <img src="${item.img}" alt="${item.name}" class="w-full h-full object-cover">
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[9px] font-bold ${item.tierClass}">${item.tierLabel}</span>
+            <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded bg-black/80 text-[10px] text-white">Zoom</span>
+          </div>
+          <div class="p-5 space-y-2">
+            <h4 class="text-base font-bold text-white font-serif">${item.name}</h4>
+            <p class="text-[11px] italic text-[#98a49c] font-mono">${item.latin}</p>
+            <p class="text-xs text-[#cfd6ce]">${item.desc}</p>
+            <p class="text-[10px] text-[#98a49c] font-mono pt-2 border-t border-[#2d3731]">${item.exif}</p>
+          </div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll(".friend-item-zoom").forEach(el => {
+        el.addEventListener("click", () => {
+          const item = friend.catalog[Number(el.getAttribute("data-idx"))];
+          if (item) openLightbox(item);
+        });
+      });
+
+      viewer.classList.remove("hidden");
+      viewer.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function addNewFriend() {
+      const input = document.getElementById("add-friend-input");
+      const val = input.value.trim();
+      if (!val) return;
+
+      const newFriend = {
+        id: "friend_" + Date.now(),
+        name: val,
+        code: `#ANM-${Math.floor(1000 + Math.random() * 9000)}`,
+        avatar: "🦉",
+        rank: "Naturaliste invité",
+        gear: "Reflex Pro • 300mm",
+        bio: "Observateur de la biodiversité.",
+        catalog: [
+          {
+            id: Date.now() + 1,
+            name: "Milan royal",
+            latin: "Milvus milvus",
+            tier: 3,
+            tierLabel: "Tier 3 • Furtif & Protégé",
+            tierClass: "tier-3",
+            taxon: "Aves / Accipitridae",
+            iucn: "Quasi menacé",
+            author: val,
+            exif: "300mm • f/4.0",
+            img: "https://images.unsplash.com/photo-1611689342806-0863700ce1e4?w=1000&auto=format&fit=crop&q=85",
+            lat: 45.78, lng: 1.32,
+            date: "Récemment",
+            desc: "Vol au-dessus du bocage.",
+            corrections: []
+          }
+        ]
+      };
+
+      friendsList.unshift(newFriend);
+      input.value = "";
+      saveState();
+      renderSocialPage();
+      renderBadges();
+      if (mapInstance) renderMap();
+    }
+
+    function renderBadges() {
+      const container = document.getElementById("badges-container");
+      let unlockedCount = 0;
+
+      container.innerHTML = CHALLENGES.map(ch => {
+        const cur = ch.current(unlockedAnimals);
+        const isUnlocked = cur >= ch.target;
+        if (isUnlocked) unlockedCount++;
+        const pct = Math.min(Math.round((cur / ch.target) * 100), 100);
+
+        return `
+          <div class="p-5 rounded-2xl border ${isUnlocked ? 'bg-[#232b26] border-[#b46a48]/50 shadow-xl' : 'bg-[#232b26]/40 border-[#313c34] opacity-60'} flex flex-col justify-between space-y-3.5">
+            <div class="flex items-center justify-between">
+              <span class="challenge-index">${String(CHALLENGES.indexOf(ch) + 1).padStart(2, "0")}</span>
+              <span class="text-[10px] uppercase font-bold px-2.5 py-1 rounded-lg ${isUnlocked ? 'bg-[#18201c] text-[#74c69d] border border-[#2d3731]' : 'bg-[#18201c] text-[#98a49c] border border-[#2d3731]'}">
+                ${isUnlocked ? '✓ Débloqué' : `${cur} / ${ch.target}`}
+              </span>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-white">${ch.title}</h4>
+              <p class="text-xs text-[#98a49c] mt-1.5 leading-relaxed">${ch.desc}</p>
+            </div>
+            <div class="w-full bg-[#18201c] h-2 rounded-full overflow-hidden border border-[#2d3731]">
+              <div class="${isUnlocked ? 'bg-[#74c69d]' : 'bg-[#3c4a41]'} h-full transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("hdr-badges").textContent = `${unlockedCount}/${CHALLENGES.length}`;
+      document.getElementById("badge-summary-pill").textContent = `${unlockedCount} / ${CHALLENGES.length} Débloqués`;
+      document.getElementById("badge-bar").style.width = `${(unlockedCount / CHALLENGES.length) * 100}%`;
+    }
+
+    function renderSettings() {
+      document.getElementById("settings-profile-name").textContent = myProfile.name || "Naturaliste";
+      document.getElementById("settings-profile-code").textContent = myProfile.code || "—";
+      document.getElementById("settings-observation-count").textContent = unlockedAnimals.length;
+      document.getElementById("settings-friend-count").textContent = friendsList.length;
+      document.querySelectorAll("[data-theme-choice]").forEach(btn => btn.setAttribute("aria-pressed", btn.getAttribute("data-theme-choice") === appTheme ? "true" : "false"));
+    }
+
+    function exportAppData() {
+      const payload = { app: "ANIMODEX", version: 3, exportedAt: new Date().toISOString(), catalog: unlockedAnimals, profile: myProfile, friends: friendsList, preferences: { theme: appTheme } };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `animodex-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function importAppData(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const payload = JSON.parse(await file.text());
+        if (payload.app !== "ANIMODEX" || !Array.isArray(payload.catalog) || !payload.profile || !Array.isArray(payload.friends)) throw new Error("Format de sauvegarde invalide.");
+        if (!confirm(`Importer ${payload.catalog.length} observation(s) et remplacer les données actuelles ? Pense à exporter une copie avant.`)) return;
+        unlockedAnimals = payload.catalog; myProfile = payload.profile; friendsList = payload.friends;
+        if (payload.preferences && payload.preferences.theme) applyTheme(payload.preferences.theme);
+        if (!saveState()) return;
+        document.getElementById("profile-name-input").value = myProfile.name || "";
+        document.getElementById("profile-avatar-select").value = myProfile.avatar || "";
+        document.getElementById("profile-gear-input").value = myProfile.gear || "";
+        renderCatalog(); renderSocialPage(); renderBadges(); renderSettings();
+        alert("Sauvegarde importée avec succès.");
+      } catch (error) { alert("Impossible d’importer ce fichier : " + error.message); }
+      finally { event.target.value = ""; }
+    }
+
+    function deleteAllObservations() {
+      if (!confirm("Supprimer définitivement toutes tes observations et leurs photos de cet appareil ? Cette action ne peut pas être annulée.")) return;
+      unlockedAnimals = [];
+      if (saveState()) { renderCatalog(); renderBadges(); renderSettings(); if (mapInstance) renderMap(); alert("Toutes les observations ont été supprimées."); }
+    }
+
+    function deleteLocalAccount() {
+      const accepted = confirm("Supprimer ton profil ANIMODEX, tes observations, tes photos et tes contacts enregistrés sur cet appareil ? Exporte d’abord une sauvegarde si tu souhaites les conserver.");
+      if (!accepted) return;
+      const finalCheck = prompt("Pour confirmer, écris SUPPRIMER");
+      if (finalCheck !== "SUPPRIMER") { alert("Suppression annulée."); return; }
+      Object.keys(localStorage).filter(key => key.startsWith("animodex_")).forEach(key => localStorage.removeItem(key));
+      alert("Les données locales ANIMODEX ont été effacées. L’application va redémarrer avec un carnet vierge.");
+      location.reload();
+    }
+
+    function updateGPS() {
+      const el = document.getElementById("gps-display");
+      const button = document.getElementById("btn-refresh-gps");
+      if (!navigator.geolocation) {
+        userGPS = null;
+        el.textContent = "Géolocalisation indisponible sur cet aperçu";
+        return;
+      }
+      if (!window.isSecureContext && location.protocol !== "https:" && location.hostname !== "localhost") {
+        userGPS = null;
+        el.textContent = "GPS appareil : ouvre ANIMODEX dans Safari via HTTPS";
+        return;
+      }
+      el.textContent = "Demande de position en cours…";
+      if (button) { button.disabled = true; button.textContent = "Recherche…"; }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          userGPS = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+          el.textContent = `Position obtenue · précision ±${Math.round(userGPS.accuracy)} m`;
+          if (button) { button.disabled = false; button.textContent = "Actualiser"; }
+        },
+        err => {
+          userGPS = null;
+          const message = err.code === 1 ? "Accès refusé · autorise la localisation dans Safari" : err.code === 3 ? "Délai dépassé · réessaie" : "Position indisponible · vérifie les réglages GPS";
+          el.textContent = message;
+          if (button) { button.disabled = false; button.textContent = "Réessayer"; }
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      );
+    }
+
+    function toggleMapLayer() {
+      if (!mapInstance) return;
+      isSatellite = !isSatellite;
+      if (isSatellite) {
+        mapInstance.removeLayer(tileLayerPlan);
+        tileLayerSat.addTo(mapInstance);
+      } else {
+        mapInstance.removeLayer(tileLayerSat);
+        tileLayerPlan.addTo(mapInstance);
+      }
+    }
+
+    function renderMap() {
+      setTimeout(() => {
+        if (!mapInstance) {
+          mapInstance = L.map("leaflet-map-box").setView(userGPS ? [userGPS.lat, userGPS.lng] : [46.6, 2.4], userGPS ? 9 : 6);
+
+          tileLayerPlan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "© OpenStreetMap"
+          });
+
+          tileLayerSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+            maxZoom: 18,
+            attribution: "© Esri"
+          });
+
+          tileLayerPlan.addTo(mapInstance);
+        } else {
+          mapInstance.invalidateSize();
+        }
+
+        mapMarkers.forEach(m => mapInstance.removeLayer(m));
+        mapMarkers = [];
+
+        const pinsToRender = [
+          ...unlockedAnimals.map(a => ({ ...a, isMine: true })),
+          ...(showFriendsOnMap ? friendsList.flatMap(f => f.catalog.map(c => ({ ...c, author: f.name, isMine: false }))) : [])
+        ];
+
+        pinsToRender.filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng)).forEach(item => {
+          const borderColor = item.isMine ? "#74c69d" : "#90caf9";
+          const iconHtml = `
+            <div class="photo-marker" style="width:46px; height:46px; border-color:${borderColor};">
+              <img src="${item.img}" style="width:100%; height:100%; object-fit:cover;" />
+            </div>
+          `;
+
+          const customIcon = L.divIcon({
+            html: iconHtml,
+            className: "",
+            iconSize: [46, 46],
+            iconAnchor: [23, 23]
+          });
+
+          const marker = L.marker([item.lat, item.lng], { icon: customIcon }).addTo(mapInstance);
+          marker.on("click", () => openLightbox(item));
+          mapMarkers.push(marker);
+        });
+      }, 150);
+    }
+  </script>
+</body>
+</html>
